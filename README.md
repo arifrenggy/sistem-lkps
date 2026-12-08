@@ -65,3 +65,19 @@ Kata sandi tidak disertakan di repositori. Untuk uji lokal, set ulang lewat `php
 ```php
 \App\Models\User::where('email','superadmin@admin.com')->update(['password' => bcrypt('password')]);
 ```
+
+## Perbaikan Terakhir (8 Desember 2026)
+
+Perbaikan berikut tidak mengubah tampilan antarmuka:
+
+- **Kontrol akses per peran** (`role` middleware): dosen, kaprodi, dan staf tidak bisa lagi membuka dashboard peran lain (HTTP 403).
+- **Verifikasi pengajuan** kini menerima `tipe=dosen` dan `tipe=kaprodi`, dengan status tersimpan pada kolom `status_verifikasi`.
+- **10 route yang sebelumnya menunjuk method tidak ada** kini berfungsi: ubah/hapus pengajuan kaprodi, kelola akun dosen & mahasiswa oleh kaprodi, kelola akun mahasiswa oleh staf, dan verifikasi pengajuan mahasiswa.
+- **`/staf/export-dokumen`** menghasilkan berkas PDF, XLSX, dan DOCX yang benar-benar valid (sebelumnya teks polos dengan ekstensi dokumen). Mendukung `sumber=mahasiswa|dosen|kaprodi`.
+- **Landing page murni dari database**: angka contoh (110/128/145 mahasiswa, 76/14/10 bidang kerja, 2.8 bulan masa tunggu, 145.5 & 68 juta pendanaan, 78% capaian, 24 dosen, 8 tendik, 14.5 SKS) dihapus.
+- **Kolom tahun** pada rekap dosen memakai `tahun_periode`, dan `judul_data` pengajuan kaprodi terisi otomatis.
+- **Migrasi baru** menyelaraskan skema `kaprodi_submissions` (menambah `judul_data` & `status_verifikasi` bila belum ada) sehingga hasil `php artisan migrate` konsisten dengan dump lama.
+- **Model `StudentSubmission`** ditambahkan sehingga `php artisan migrate --seed` berjalan (sebelumnya gagal karena model belum ada).
+- **Target capaian dokumen dosen** dihitung dari jumlah modul × jumlah dosen, bukan asumsi 5 berkas per modul.
+
+Catatan: tombol aksi verifikasi serta tab "Kelola Jabatan SDM" dan "Kelola Mahasiswa" belum ditambahkan pada antarmuka karena tampilan harus tetap sama. Endpoint backend-nya sudah siap dipakai.

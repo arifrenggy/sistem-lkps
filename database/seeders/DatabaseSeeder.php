@@ -3,6 +3,7 @@
 namespace Database\Seeders;
 
 use App\Models\LecturerSubmission;
+use App\Models\Prodi;
 use App\Models\StaffAssignment;
 use App\Models\StudentSubmission;
 use App\Models\User;
@@ -13,6 +14,36 @@ class DatabaseSeeder extends Seeder
 {
     public function run(): void
     {
+        Prodi::firstOrCreate(
+            ['nama_prodi' => 'Teknik Informatika'],
+            ['kode_prodi' => 'TI', 'fakultas' => 'Fakultas Sains dan Teknologi']
+        );
+
+        $superAdmin = User::firstOrCreate(
+            ['email' => 'superadmin@admin.com'],
+            ['name' => 'Super Admin', 'password' => Hash::make('password123')]
+        );
+
+        // forceFill agar role & hak akses tetap benar meski akun sudah ada.
+        $superAdmin->forceFill([
+            'role' => 'staf',
+            'is_super_admin' => true,
+            'prodi' => $superAdmin->prodi ?: 'Teknik Informatika',
+            'jabatan_fungsional' => $superAdmin->jabatan_fungsional ?: 'Administrator Sistem LKPS',
+        ])->save();
+
+        $kaprodi = User::firstOrCreate(
+            ['email' => 'kaprodi@kampus.ac.id'],
+            ['name' => 'Ketua Program Studi', 'password' => Hash::make('password123')]
+        );
+
+        $kaprodi->forceFill([
+            'role' => 'kaprodi',
+            'identifier' => $kaprodi->identifier ?: '0712345678',
+            'prodi' => $kaprodi->prodi ?: 'Teknik Informatika',
+            'jabatan_fungsional' => $kaprodi->jabatan_fungsional ?: 'Ketua Program Studi',
+        ])->save();
+
         $mahasiswa = User::firstOrCreate(
             ['email' => 'mahasiswa@kampus.ac.id'],
             [

@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\KaprodiSubmission;
 use App\Models\LecturerSubmission;
 use App\Models\StaffAssignment;
+use App\Models\StudentSubmission;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -89,7 +90,8 @@ class KaprodiController extends Controller
         $capaianMandiri = $prodiSubmissions->unique('sub_tabel')->count();
         $persenMandiri = $targetMandiri > 0 ? min(100, round(($capaianMandiri / $targetMandiri) * 100)) : 0;
 
-        $targetDosen = count(self::MONITORED_DOSEN_MODULES) * 5; // Target contoh (misal 5 dokumen per modul tridarma)
+        $jumlahDosenAktif = max(1, User::where('role', 'dosen')->count());
+        $targetDosen = count(self::MONITORED_DOSEN_MODULES) * $jumlahDosenAktif;
         $capaianDosen = $monitoredDosenSubmissions->count();
         $persenDosen = $targetDosen > 0 ? min(100, round(($capaianDosen / $targetDosen) * 100)) : 0;
         // ------------------------------------
@@ -164,6 +166,7 @@ class KaprodiController extends Controller
             'user_id' => Auth::id(),
             'kode_tabel' => $meta['kode'],
             'sub_tabel' => $validated['sub_tabel'],
+            'judul_data' => $meta['label'],
             'periode_tahun' => $validated['periode_tahun'],
             'data_detail' => $validated['detail'] ?? [],
             'link_bukti' => $validated['link_bukti'] ?? null,
@@ -232,5 +235,198 @@ class KaprodiController extends Controller
 
         return redirect()->route('kaprodi.dashboard', ['menu' => 'kelola_akun'])
             ->with('success_popup', 'Akun Staf "' . $staf->name . '" berhasil diperbarui.');
+    }
+
+    public function update(Request $request, KaprodiSubmission $submission)
+    {
+        $this->ensureOwner($submission);
+
+        $validated = $request->validate([
+            'periode_tahun' => ['required', 'string', 'max:100'],
+            'link_bukti' => ['nullable', 'string', 'max:255'],
+            'catatan' => ['nullable', 'string'],
+            'detail' => ['nullable', 'array'],
+            'berkas_bukti' => ['nullable', 'file', 'mimes:pdf,doc,docx,xls,xlsx,jpg,jpeg,png', 'max:10240'],
+        ]);
+
+        $data = [
+            'periode_tahun' => $validated['periode_tahun'],
+            'link_bukti' => $validated['link_bukti'] ?? null,
+            'catatan' => $validated['catatan'] ?? null,
+            'data_detail' => $validated['detail'] ?? ($submission->data_detail ?? []),
+        ];
+
+        if ($request->hasFile('berkas_bukti')) {
+            $uploadedFile = $request->file('berkas_bukti');
+            $original = $uploadedFile->getClientOriginalName();
+            $data['berkas_bukti'] = $uploadedFile->storeAs('berkas_kaprodi', time() . '_' . $original, 'public');
+
+            if ($submission->berkas_bukti) {
+                Storage::disk('public')->delete($submission->berkas_bukti);
+            }
+        }
+
+        $submission->update($data);
+
+        return redirect()->route('kaprodi.dashboard', [
+            'menu' => 'kelola_data',
+            'sub_tabel' => $submission->sub_tabel,
+        ])->with('success_popup', 'Data pengajuan berhasil diperbarui.');
+    }
+
+    public function destroy(KaprodiSubmission $submission)
+    {
+        $this->ensureOwner($submission);
+
+        if ($submission->berkas_bukti) {
+            Storage::disk('public')->delete($submission->berkas_bukti);
+        }
+
+        $subTabel = $submission->sub_tabel;
+        $submission->delete();
+
+        return redirect()->route('kaprodi.dashboard', [
+            'menu' => 'kelola_data',
+            'sub_tabel' => $subTabel,
+        ])->with('success_popup', 'Pengajuan berhasil dihapus.');
+    }
+
+    public function storeDosenSubmission(Request $request)
+    {
+        $validated = $request->validate([
+            'name' => ['required', 'string', 'max:255'],
+            'email' => ['required', 'email', 'max:255', 'unique:users,email'],
+            'password' => ['required', 'string', 'min:6'],
+            'identifier' => ['nullable', 'string', 'max:100'],
+            'jabatan_fungsional' => ['nullable', 'string', 'max:255'],
+            'jabatan_struktural' => ['nullable', 'string', 'max:255'],
+        ]);
+
+        User::create([
+            'name' => $validated['name'],
+            'email' => $validated['email'],
+            'password' => Hash::make($validated['password']),
+            'role' => 'dosen',
+            'identifier' => ! empty($validated['identifier']) ? $validated['identifier'] : null,
+            'prodi' => Auth::user()->prodi ?? 'Teknik Informatika',
+            'jabatan_fungsional' => $validated['jabatan_fungsional'] ?? null,
+            'jabatan_struktural' => $validated['jabatan_struktural'] ?? null,
+        ]);
+
+        return redirect()->route('kaprodi.dashboard', ['menu' => 'kelola_dosen'])
+            ->with('success_popup', 'Akun Dosen "' . $validated['name'] . '" berhasil dibuat.');
+    }
+
+    public function updateDosenSubmission(Request $request, User $submission)
+    {
+        abort_unless($submission->role === 'dosen', 404);
+
+        $validated = $request->validate([
+            'name' => ['required', 'string', 'max:255'],
+            'email' => ['required', 'email', 'max:255', 'unique:users,email,' . $submission->id],
+            'password' => ['nullable', 'string', 'min:6'],
+            'identifier' => ['nullable', 'string', 'max:100'],
+            'jabatan_fungsional' => ['nullable', 'string', 'max:255'],
+            'jabatan_struktural' => ['nullable', 'string', 'max:255'],
+        ]);
+
+        $data = [
+            'name' => $validated['name'],
+            'email' => $validated['email'],
+            'identifier' => ! empty($validated['identifier']) ? $validated['identifier'] : null,
+            'jabatan_fungsional' => $validated['jabatan_fungsional'] ?? null,
+            'jabatan_struktural' => $validated['jabatan_struktural'] ?? null,
+        ];
+
+        if (! empty($validated['password'])) {
+            $data['password'] = Hash::make($validated['password']);
+        }
+
+        $submission->update($data);
+
+        return redirect()->route('kaprodi.dashboard', ['menu' => 'kelola_dosen'])
+            ->with('success_popup', 'Data Dosen "' . $validated['name'] . '" berhasil diperbarui.');
+    }
+
+    public function storeMahasiswa(Request $request)
+    {
+        $validated = $request->validate([
+            'name' => ['required', 'string', 'max:255'],
+            'email' => ['required', 'email', 'max:255', 'unique:users,email'],
+            'password' => ['required', 'string', 'min:6'],
+            'identifier' => ['nullable', 'string', 'max:100'],
+            'angkatan' => ['nullable', 'integer', 'min:1900', 'max:2100'],
+            'academic_status' => ['nullable', 'string', 'max:50'],
+        ]);
+
+        User::create([
+            'name' => $validated['name'],
+            'email' => $validated['email'],
+            'password' => Hash::make($validated['password']),
+            'role' => 'mahasiswa',
+            'identifier' => ! empty($validated['identifier']) ? $validated['identifier'] : null,
+            'prodi' => Auth::user()->prodi ?? 'Teknik Informatika',
+            'angkatan' => $validated['angkatan'] ?? null,
+            'academic_status' => ! empty($validated['academic_status']) ? $validated['academic_status'] : 'Aktif',
+        ]);
+
+        return redirect()->route('kaprodi.dashboard', ['menu' => 'kelola_mahasiswa'])
+            ->with('success_popup', 'Akun Mahasiswa "' . $validated['name'] . '" berhasil dibuat.');
+    }
+
+    public function updateMahasiswa(Request $request, User $mahasiswa)
+    {
+        abort_unless($mahasiswa->role === 'mahasiswa', 404);
+
+        $validated = $request->validate([
+            'name' => ['required', 'string', 'max:255'],
+            'email' => ['required', 'email', 'max:255', 'unique:users,email,' . $mahasiswa->id],
+            'password' => ['nullable', 'string', 'min:6'],
+            'identifier' => ['nullable', 'string', 'max:100'],
+            'angkatan' => ['nullable', 'integer', 'min:1900', 'max:2100'],
+            'academic_status' => ['nullable', 'string', 'max:50'],
+        ]);
+
+        $data = [
+            'name' => $validated['name'],
+            'email' => $validated['email'],
+            'identifier' => ! empty($validated['identifier']) ? $validated['identifier'] : null,
+            'angkatan' => $validated['angkatan'] ?? null,
+            'academic_status' => ! empty($validated['academic_status']) ? $validated['academic_status'] : 'Aktif',
+        ];
+
+        if (! empty($validated['password'])) {
+            $data['password'] = Hash::make($validated['password']);
+        }
+
+        $mahasiswa->update($data);
+
+        return redirect()->route('kaprodi.dashboard', ['menu' => 'kelola_mahasiswa'])
+            ->with('success_popup', 'Data Mahasiswa "' . $validated['name'] . '" berhasil diperbarui.');
+    }
+
+    public function updateStudentSubmission(Request $request, StudentSubmission $submission)
+    {
+        $validated = $request->validate([
+            'status_verifikasi' => ['required', 'in:Approved,Need Revision,Pending'],
+            'catatan_verifikator' => ['nullable', 'string'],
+        ]);
+
+        $submission->update([
+            'status_verifikasi' => $validated['status_verifikasi'],
+            'catatan_verifikator' => $validated['catatan_verifikator'] ?? null,
+        ]);
+
+        return redirect()->route('kaprodi.dashboard', ['menu' => 'kelola_mahasiswa'])
+            ->with('success_popup', 'Status pengajuan mahasiswa berhasil diperbarui.');
+    }
+
+    private function ensureOwner(KaprodiSubmission $submission): void
+    {
+        abort_unless(
+            (int) $submission->user_id === (int) Auth::id(),
+            403,
+            'Anda hanya dapat mengubah pengajuan milik sendiri.'
+        );
     }
 }

@@ -441,7 +441,7 @@
                                     <tr class="hover:bg-slate-50/50">
                                         <td class="py-3 px-4 font-bold text-indigo-600">{{ $sub->kode_tabel }}</td>
                                         <td class="py-3 px-4 text-slate-900 font-medium">{{ $sub->nama_modul ?? '-' }}</td>
-                                        <td class="py-3 px-4 text-slate-600 font-semibold">{{ $sub->tahun_akademik }}</td>
+                                        <td class="py-3 px-4 text-slate-600 font-semibold">{{ $sub->tahun_periode ?? '-' }}</td>
                                         <td class="py-3 px-4 text-slate-600">
                                             @if($sub->total_sks > 0) {{ $sub->total_sks }} SKS @endif
                                             @if($sub->besaran_pendanaan > 0) Rp {{ number_format($sub->besaran_pendanaan, 0, ',', '.') }} @endif

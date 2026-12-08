@@ -15,7 +15,7 @@ class PublicController extends Controller
     {
         // 1. Data Dasar Program Studi, SDM & Mahasiswa
         $prodiList = Prodi::orderBy('nama_prodi')->get();
-        $jumlahProdi = $prodiList->count() ?: 3;
+        $jumlahProdi = $prodiList->count();
 
         $jumlahDosen = User::where('role', 'dosen')->count();
         $jumlahMahasiswaAktif = User::where('role', 'mahasiswa')
@@ -78,10 +78,10 @@ class PublicController extends Controller
         $sub2B5 = $kaprodiAll->where('sub_tabel', '2.B.5');
         $sub2B4 = $kaprodiAll->where('sub_tabel', '2.B.4')->first();
 
-        // Tren Mahasiswa Baru, Aktif, Lulus dari 2.A.3 (dengan fallback jika belum diinput)
-        $mhsBaru = [110, 128, 145];
-        $mhsAktif = [340, 395, max(420, $jumlahMahasiswaAktif)];
-        $mhsLulus = [78, 86, 94];
+        // Tren Mahasiswa Baru, Aktif, Lulus dari 2.A.3 (0 bila belum diinput)
+        $mhsBaru = [0, 0, 0];
+        $mhsAktif = [0, 0, 0];
+        $mhsLulus = [0, 0, 0];
 
         foreach ($periods as $idx => $p) {
             $row = $sub2A3->first(fn ($item) => str_contains(strtoupper((string) $item->periode_tahun), $p));
@@ -102,16 +102,10 @@ class PublicController extends Controller
             $bidangNonInfokom += (int) ($d['profesi_non_infokom'] ?? 0);
             $bidangWirausaha += (int) ($d['wirausaha'] ?? 0);
         }
-        if (($bidangInfokom + $bidangNonInfokom + $bidangWirausaha) === 0) {
-            $bidangInfokom = 76;
-            $bidangNonInfokom = 14;
-            $bidangWirausaha = 10;
-        }
-
         // Rata-rata Masa Tunggu Lulusan (2.B.4)
         $masaTungguBulan = ($sub2B4 && is_array($sub2B4->data_detail))
-            ? ($sub2B4->data_detail['rata_rata_waktu_tunggu'] ?? '2.8')
-            : '2.8';
+            ? ($sub2B4->data_detail['rata_rata_waktu_tunggu'] ?? '0')
+            : '0';
 
         // 6. Capaian Instrumen LKPS (Prodi + Dosen)
         $targetTabelProdi = 9; // 2.A.1 - 2.B.6
@@ -221,13 +215,13 @@ class PublicController extends Controller
             'prodiList' => $prodiList,
             'heroStats' => [
                 'jumlah_prodi' => $jumlahProdi,
-                'jumlah_dosen' => $jumlahDosen ?: 24,
-                'jumlah_mahasiswa' => max(420, $jumlahMahasiswaAktif),
-                'jumlah_tendik' => $jumlahTendik ?: 8,
-                'total_ewmp_sks' => $totalEwmpSks ?: 14.5,
+                'jumlah_dosen' => $jumlahDosen,
+                'jumlah_mahasiswa' => $jumlahMahasiswaAktif,
+                'jumlah_tendik' => $jumlahTendik,
+                'total_ewmp_sks' => $totalEwmpSks,
                 'total_publikasi_hki' => $publikasiItems->count() + array_sum($hkiPerPeriode),
                 'masa_tunggu' => $masaTungguBulan,
-                'persen_capaian_lkps' => $persenCapaianLkps ?: 78,
+                'persen_capaian_lkps' => $persenCapaianLkps,
             ],
             'chartData' => [
                 'periods' => $periods,
@@ -239,12 +233,12 @@ class PublicController extends Controller
                 'mhsLulus' => $mhsLulus,
                 'kesesuaianKerja' => [$bidangInfokom, $bidangNonInfokom, $bidangWirausaha],
                 'pendanaanTridarma' => [
-                    round($totalDanaPenelitian ?: 145.5, 2),
-                    round($totalDanaPkm ?: 68.0, 2),
+                    round($totalDanaPenelitian, 2),
+                    round($totalDanaPkm, 2),
                 ],
                 'capaianLkps' => [
-                    $persenCapaianLkps ?: 78,
-                    100 - ($persenCapaianLkps ?: 78),
+                    $persenCapaianLkps,
+                    100 - $persenCapaianLkps,
                 ],
             ],
             'publikasiTerbaru' => $publikasiTerbaru,

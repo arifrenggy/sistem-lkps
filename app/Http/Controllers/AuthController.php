@@ -51,7 +51,8 @@ class AuthController extends Controller
             'kaprodi' => redirect()->route('kaprodi.dashboard'),
             'dosen' => redirect()->route('dosen.dashboard'),
             'staf', 'superadmin' => redirect()->route('staf.dashboard'),
-            default => redirect()->route('staf.dashboard'),
+            'mahasiswa' => redirect()->route('home'),
+            default => redirect()->route('home'),
         };
     }
 }

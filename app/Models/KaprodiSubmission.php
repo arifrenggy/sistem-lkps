@@ -19,6 +19,7 @@ class KaprodiSubmission extends Model
         'link_bukti',
         'berkas_bukti',
         'catatan',
+        'status_verifikasi',
     ];
 
     protected $casts = [

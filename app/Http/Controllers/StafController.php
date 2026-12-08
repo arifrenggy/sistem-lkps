@@ -7,6 +7,7 @@ use App\Models\LecturerSubmission;
 use App\Models\Prodi;
 use App\Models\StaffAssignment;
 use App\Models\User;
+use App\Support\DocumentExporter;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
@@ -116,7 +117,8 @@ class StafController extends Controller
                 'id' => $item->id,
                 'sumber' => 'Kaprodi',
                 'pengaju' => $item->user->name ?? 'Kaprodi',
-                'judul' => $item->judul_data,
+                'judul' => $item->judul_data
+                    ?: (\App\Http\Controllers\KaprodiController::KAPRODI_SUB_TABLES[$item->sub_tabel]['label'] ?? $item->sub_tabel),
                 'periode_tahun' => $item->periode_tahun ?? '-',
                 'sub_tabel' => $item->sub_tabel,
                 'created_at' => $item->created_at,
@@ -129,7 +131,7 @@ class StafController extends Controller
                 'sumber' => 'Dosen',
                 'pengaju' => $item->user->name ?? 'Dosen',
                 'judul' => $item->judul_kegiatan,
-                'periode_tahun' => $item->tahun_akademik ?? '-',
+                'periode_tahun' => $item->tahun_periode ?? '-',
                 'sub_tabel' => $item->kode_tabel,
                 'created_at' => $item->created_at,
             ];
@@ -191,21 +193,88 @@ class StafController extends Controller
     public function exportDocument(Request $request)
     {
         $id = $request->query('id');
-        $format = $request->query('format', 'PDF');
+        $sumber = strtolower((string) $request->query('sumber', 'mahasiswa'));
+        $format = (string) $request->query('format', 'PDF');
+
+        [$title, $rows] = $this->buildExportPayload($sumber, $id);
+
+        [$fileName, $mime, $content] = DocumentExporter::make($format, $title, $rows);
+
+        return response($content, 200, [
+            'Content-Type' => $mime,
+            'Content-Disposition' => 'attachment; filename="' . $fileName . '"',
+            'Content-Length' => (string) strlen($content),
+        ]);
+    }
+
+    /**
+     * Susun data yang akan diekspor sesuai sumber dokumen.
+     *
+     * @return array{0: string, 1: array<string, mixed>}
+     */
+    private function buildExportPayload(string $sumber, mixed $id): array
+    {
+        if ($sumber === 'dosen') {
+            $item = LecturerSubmission::with('user')->findOrFail($id);
+
+            return [
+                'Pengajuan Dosen ' . $item->kode_tabel,
+                [
+                    'Kode Tabel' => $item->kode_tabel,
+                    'Modul' => $item->nama_modul,
+                    'Pengaju' => $item->user->name ?? '-',
+                    'Judul Kegiatan' => $item->judul_kegiatan,
+                    'Tahun / Periode' => $item->tahun_periode,
+                    'Jumlah Mahasiswa' => $item->jumlah_mahasiswa,
+                    'Kategori / Jenis' => $item->jenis_hibah,
+                    'Sumber Lingkup' => $item->sumber_lingkup,
+                    'Total SKS' => $item->total_sks,
+                    'Dana TS-2' => $item->dana_ts2,
+                    'Dana TS-1' => $item->dana_ts1,
+                    'Dana TS' => $item->dana_ts,
+                    'Total Pendanaan' => $item->besaran_pendanaan,
+                    'Link Bukti' => $item->link_bukti,
+                    'Link Roadmap' => $item->link_roadmap,
+                    'Status Verifikasi' => $item->status_verifikasi,
+                    'Catatan Verifikator' => $item->catatan_verifikator,
+                    'Berkas Bukti' => $item->berkas_bukti,
+                ],
+            ];
+        }
+
+        if ($sumber === 'kaprodi') {
+            $item = KaprodiSubmission::with('user')->findOrFail($id);
+            $detail = is_array($item->data_detail) ? $item->data_detail : [];
+
+            return [
+                'Pengajuan Kaprodi ' . $item->sub_tabel,
+                [
+                    'Sub Tabel' => $item->sub_tabel,
+                    'Judul Data' => $item->judul_data,
+                    'Pengaju' => $item->user->name ?? '-',
+                    'Periode Tahun' => $item->periode_tahun,
+                    'Rincian' => $detail ? json_encode($detail, JSON_UNESCAPED_UNICODE) : null,
+                    'Catatan' => $item->catatan,
+                    'Link Bukti' => $item->link_bukti,
+                    'Status Verifikasi' => $item->status_verifikasi ?? 'Pending',
+                    'Berkas Bukti' => $item->berkas_bukti,
+                ],
+            ];
+        }
+
         $mhs = User::where('role', 'mahasiswa')->findOrFail($id);
 
-        $fileName = 'Dokumen_' . preg_replace('/[^A-Za-z0-9]/', '_', $mhs->name) . '.' . strtolower($format === 'Excel' ? 'xlsx' : ($format === 'Word' ? 'docx' : 'pdf'));
-        
-        $content = "LAPORAN DOKUMEN MAHASISWA\n" .
-                   "Nama: {$mhs->name}\n" .
-                   "NIM: {$mhs->identifier}\n" .
-                   "Status: {$mhs->academic_status}\n" .
-                   "Format: {$format}\n" .
-                   "Tanggal Ekspor: " . date('Y-m-d H:i:s');
-
-        return response()->streamDownload(function () use ($content) {
-            echo $content;
-        }, $fileName);
+        return [
+            'Dokumen Mahasiswa ' . $mhs->name,
+            [
+                'Nama' => $mhs->name,
+                'NIM' => $mhs->identifier,
+                'Program Studi' => $mhs->prodi,
+                'Angkatan' => $mhs->angkatan,
+                'Status Akademik' => $mhs->academic_status,
+                'Email' => $mhs->email,
+            ],
+        ];
     }
 
     private function resolveEvidence(?string $raw): array
@@ -279,18 +348,25 @@ class StafController extends Controller
     public function verifySubmission(Request $request)
     {
         $validated = $request->validate([
-            'tipe' => ['required', 'in:dosen'],
+            'tipe' => ['required', 'in:dosen,kaprodi'],
             'id' => ['required', 'integer'],
             'status_verifikasi' => ['required', 'in:Approved,Need Revision,Pending'],
             'catatan_verifikator' => ['nullable', 'string'],
         ]);
 
-        $item = LecturerSubmission::findOrFail($validated['id']);
-
-        $item->update([
-            'status_verifikasi' => $validated['status_verifikasi'],
-            'catatan_verifikator' => $validated['catatan_verifikator'] ?? null,
-        ]);
+        if ($validated['tipe'] === 'kaprodi') {
+            $item = KaprodiSubmission::findOrFail($validated['id']);
+            $item->update([
+                'status_verifikasi' => $validated['status_verifikasi'],
+                'catatan' => $validated['catatan_verifikator'] ?? $item->catatan,
+            ]);
+        } else {
+            $item = LecturerSubmission::findOrFail($validated['id']);
+            $item->update([
+                'status_verifikasi' => $validated['status_verifikasi'],
+                'catatan_verifikator' => $validated['catatan_verifikator'] ?? null,
+            ]);
+        }
 
         return redirect()->route('staf.dashboard', ['tab' => 'verifikasi'])
             ->with('success_popup', 'Verifikasi Berhasil Disimpan! Status berkas diperbarui menjadi "' . $validated['status_verifikasi'] . '".');
@@ -380,7 +456,7 @@ class StafController extends Controller
             'password' => Hash::make($validated['password']),
             'role' => 'kaprodi',
             'is_super_admin' => false,
-            'identifier' => $validated['identifier'] ?: null,
+            'identifier' => ! empty($validated['identifier']) ? $validated['identifier'] : null,
             'prodi' => $validated['prodi'],
             'jabatan_fungsional' => 'Ketua Program Studi',
         ]);
@@ -410,7 +486,7 @@ class StafController extends Controller
         $dataUpdate = [
             'name' => $validated['name'],
             'email' => $validated['email'],
-            'identifier' => $validated['identifier'] ?: null,
+            'identifier' => ! empty($validated['identifier']) ? $validated['identifier'] : null,
             'prodi' => $validated['prodi'],
         ];
 
@@ -422,5 +498,76 @@ class StafController extends Controller
 
         return redirect()->route('staf.dashboard', ['tab' => 'kaprodi'])
             ->with('success_popup', 'Akun Kaprodi "' . $validated['name'] . '" berhasil diperbarui.');
+    }
+
+    public function storeMahasiswa(Request $request)
+    {
+        $validated = $request->validate([
+            'name' => ['required', 'string', 'max:255'],
+            'email' => ['required', 'email', 'max:255', 'unique:users,email'],
+            'password' => ['required', 'string', 'min:6'],
+            'identifier' => ['nullable', 'string', 'max:100'],
+            'prodi' => ['required', 'string', 'max:255'],
+            'angkatan' => ['nullable', 'integer', 'min:1900', 'max:2100'],
+            'academic_status' => ['nullable', 'string', 'max:50'],
+        ]);
+
+        User::create([
+            'name' => $validated['name'],
+            'email' => $validated['email'],
+            'password' => Hash::make($validated['password']),
+            'role' => 'mahasiswa',
+            'identifier' => ! empty($validated['identifier']) ? $validated['identifier'] : null,
+            'prodi' => $validated['prodi'],
+            'angkatan' => $validated['angkatan'] ?? null,
+            'academic_status' => ! empty($validated['academic_status']) ? $validated['academic_status'] : 'Aktif',
+        ]);
+
+        return redirect()->route('staf.dashboard', ['tab' => 'mahasiswa'])
+            ->with('success_popup', 'Akun Mahasiswa "' . $validated['name'] . '" berhasil dibuat.');
+    }
+
+    public function updateMahasiswa(Request $request, User $mahasiswa)
+    {
+        abort_unless($mahasiswa->role === 'mahasiswa', 404);
+
+        $validated = $request->validate([
+            'name' => ['required', 'string', 'max:255'],
+            'email' => ['required', 'email', 'max:255', 'unique:users,email,' . $mahasiswa->id],
+            'password' => ['nullable', 'string', 'min:6'],
+            'identifier' => ['nullable', 'string', 'max:100'],
+            'prodi' => ['required', 'string', 'max:255'],
+            'angkatan' => ['nullable', 'integer', 'min:1900', 'max:2100'],
+            'academic_status' => ['nullable', 'string', 'max:50'],
+        ]);
+
+        $data = [
+            'name' => $validated['name'],
+            'email' => $validated['email'],
+            'identifier' => ! empty($validated['identifier']) ? $validated['identifier'] : null,
+            'prodi' => $validated['prodi'],
+            'angkatan' => $validated['angkatan'] ?? null,
+            'academic_status' => ! empty($validated['academic_status']) ? $validated['academic_status'] : 'Aktif',
+        ];
+
+        if (! empty($validated['password'])) {
+            $data['password'] = Hash::make($validated['password']);
+        }
+
+        $mahasiswa->update($data);
+
+        return redirect()->route('staf.dashboard', ['tab' => 'mahasiswa'])
+            ->with('success_popup', 'Data Mahasiswa "' . $validated['name'] . '" berhasil diperbarui.');
+    }
+
+    public function destroyMahasiswa(User $mahasiswa)
+    {
+        abort_unless($mahasiswa->role === 'mahasiswa', 404);
+
+        $nama = $mahasiswa->name;
+        $mahasiswa->delete();
+
+        return redirect()->route('staf.dashboard', ['tab' => 'mahasiswa'])
+            ->with('success_popup', 'Akun Mahasiswa "' . $nama . '" berhasil dihapus.');
     }
 }
