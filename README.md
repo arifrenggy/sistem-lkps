@@ -103,6 +103,24 @@ Data `data_detail` pada pengajuan kaprodi memakai kunci yang dibaca landing page
 `mahasiswa_baru`, `mahasiswa_aktif`, `lulus` (2.A.3), `rata_rata_waktu_tunggu`
 (2.B.4), serta `profesi_infokom`, `profesi_non_infokom`, `wirausaha` (2.B.5).
 
+### Cek & reset kata sandi akun
+
+Kalau ada akun yang tidak bisa login (misalnya database pernah diisi data lama
+atau dump `sistem_lkps.sql`), periksa dulu status kata sandinya:
+
+```bash
+php artisan lkps:akun
+```
+
+Perintah ini menampilkan semua akun beserta peran dan status kata sandi `password`.
+Untuk menyetel ulang semuanya sekaligus:
+
+```bash
+php artisan lkps:akun --reset
+```
+
+Setelah itu login memakai kata sandi `password`.
+
 Berkas bukti yang dirujuk data contoh tidak disertakan di repositori, jadi tautan
 unduhannya akan kosong sampai Anda mengunggah berkas sendiri.
 
