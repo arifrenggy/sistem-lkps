@@ -37,11 +37,12 @@ npm run build
 cp .env.example .env
 php artisan key:generate
 
-# 3. Database
+# 3. Database — opsi A (disarankan): migrasi + seeder
 mysql -u root -e "CREATE DATABASE sistem_lkps CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;"
-mysql -u root sistem_lkps < sistem_lkps.sql
-# atau, jika memakai migration + seeder:
-# php artisan migrate --seed
+php artisan migrate --seed
+
+# 3. Database — opsi B: impor dump asli (data persis, kata sandi belum di-set)
+# mysql -u root sistem_lkps < sistem_lkps.sql
 
 # 4. Storage & jalankan
 php artisan storage:link
@@ -50,21 +51,60 @@ php artisan serve
 
 Buka `http://127.0.0.1:8000`. Sesuaikan `DB_USERNAME` dan `DB_PASSWORD` di `.env` dengan kredensial MySQL lokal.
 
-## Akun Contoh (dari dump `sistem_lkps.sql`)
+## Akun Contoh
 
-| Email | Role |
-| --- | --- |
-| superadmin@admin.com | staf (super admin) |
-| staf@kampus.ac.id | staf |
-| kaproditif@kampus.ac.id | kaprodi |
-| kaprodiSif@kampus.ac.id | kaprodi |
-| dosen@kampus.ac.id | dosen |
+Semua akun di bawah dibuat oleh seeder dengan kata sandi **`password`**.
 
-Kata sandi tidak disertakan di repositori. Untuk uji lokal, set ulang lewat `php artisan tinker`:
+| Email | Role | Keterangan |
+| --- | --- | --- |
+| superadmin@admin.com | staf | super admin |
+| staf@kampus.ac.id | staf | staf biasa |
+| kaproditif@kampus.ac.id | kaprodi | Kaprodi Teknik Informatika |
+| kaprodiSif@kampus.ac.id | kaprodi | Kaprodi SIF |
+| dosen@kampus.ac.id | dosen | dosen dengan pengajuan terlengkap |
+| rina.wijaya@kampus.ac.id | dosen | dosen tambahan |
+| andi.pratama@kampus.ac.id | dosen | dosen tambahan |
+| mahasiswa@kampus.ac.id | mahasiswa | punya pengajuan penelitian & PkM |
+| nurul.fadhilah@kampus.ac.id | mahasiswa | pengajuan prestasi |
+| rizky.ramadhan@kampus.ac.id | mahasiswa | pengajuan MBKM |
+
+Catatan: aplikasi belum punya dashboard khusus mahasiswa, jadi login mahasiswa
+diarahkan ke landing page (`/`).
+
+Jika memakai **opsi B** (impor `sistem_lkps.sql`), kata sandi tidak ikut ter-import.
+Set ulang lewat tinker:
 
 ```php
 \App\Models\User::where('email','superadmin@admin.com')->update(['password' => bcrypt('password')]);
 ```
+
+## Seeder (Data Contoh)
+
+`php artisan migrate --seed` (atau `php artisan db:seed`) mengisi database dengan
+data contoh yang siap dipakai untuk semua peran. Seeder bersifat idempoten, jadi
+aman dijalankan berulang tanpa menggandakan data.
+
+| Seeder | Isi |
+| --- | --- |
+| `ProdiSeeder` | 2 prodi (Teknik Informatika, SIF) |
+| `UserSeeder` | 10 akun: staf, 2 kaprodi, 3 dosen, 3 mahasiswa |
+| `StaffAssignmentSeeder` | 6 dosen DTPR + 3 tendik (Kelola Jabatan SDM) |
+| `LecturerSubmissionSeeder` | 19 pengajuan dosen untuk 8 modul, status Approved / Pending / Need Revision |
+| `KaprodiSubmissionSeeder` | 22 pengajuan kaprodi: seluruh sub tabel 2.A.1-2.A.3 & 2.B.1-2.B.6 untuk kedua prodi |
+| `StudentSubmissionSeeder` | 4 pengajuan mahasiswa (Penelitian, PkM, Prestasi, MBKM) |
+
+Menjalankan satu seeder saja:
+
+```bash
+php artisan db:seed --class=KaprodiSubmissionSeeder
+```
+
+Data `data_detail` pada pengajuan kaprodi memakai kunci yang dibaca landing page:
+`mahasiswa_baru`, `mahasiswa_aktif`, `lulus` (2.A.3), `rata_rata_waktu_tunggu`
+(2.B.4), serta `profesi_infokom`, `profesi_non_infokom`, `wirausaha` (2.B.5).
+
+Berkas bukti yang dirujuk data contoh tidak disertakan di repositori, jadi tautan
+unduhannya akan kosong sampai Anda mengunggah berkas sendiri.
 
 ## Perbaikan Terakhir (8 Desember 2026)
 
