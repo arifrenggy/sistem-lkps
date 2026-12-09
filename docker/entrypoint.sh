@@ -63,9 +63,17 @@ echo "[entrypoint] jumlah pengguna di database: ${USERS:-0}"
 if [ "${USERS:-0}" -le 5 ] && [ "${USERS:-0}" -gt 0 ]; then
   echo "[entrypoint] akun terdaftar: $(php artisan tinker --execute='echo \App\Models\User::query()->get()->map(fn($u) => $u->email." (".$u->role.")")->implode(", ");' 2>/dev/null || echo "-")"
 fi
-if [ "${USERS:-0}" = "0" ]; then
-  echo "[entrypoint] database kosong - menjalankan seeder"
-  php artisan db:seed --force --no-interaction || true
+# Akun & data demo untuk uji coba. Dijalankan sekali saja; penanda disimpan
+# di volume persisten supaya tidak menumpuk data setiap deploy.
+SEED_MARKER=/var/www/html/storage/app/.demo-seeded
+if [ ! -f "$SEED_MARKER" ] && [ "${LKPS_SEED_DEMO:-1}" = "1" ]; then
+  echo "[entrypoint] menyiapkan akun & data demo (kata sandi: password)"
+  if php artisan db:seed --force --no-interaction; then
+    touch "$SEED_MARKER"
+    echo "[entrypoint] akun & data demo siap"
+  else
+    echo "[entrypoint] seeding demo gagal, akan dicoba lagi saat start berikutnya"
+  fi
 fi
 
 # Migrasi awal membuat akun superadmin@admin.com tanpa kolom role dan
