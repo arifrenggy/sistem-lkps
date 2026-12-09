@@ -11,6 +11,12 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
+        // Railway (dan hampir semua PaaS) mengakhiri TLS di edge lalu
+        // meneruskan request sebagai HTTP. Tanpa ini Laravel mengira
+        // skemanya http:// sehingga URL form/aset jadi http dan submit
+        // form (POST) ikut teralihkan ke https lalu kehilangan isinya.
+        $middleware->trustProxies(at: '*');
+
         $middleware->alias([
             'role' => \App\Http\Middleware\EnsureRole::class,
         ]);
