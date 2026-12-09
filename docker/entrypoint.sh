@@ -5,6 +5,37 @@ PORT="${PORT:-8080}"
 sed -i "s/^Listen .*/Listen ${PORT}/" /etc/apache2/ports.conf
 sed -i "s/<VirtualHost \*:[0-9]*>/<VirtualHost *:${PORT}>/" /etc/apache2/sites-available/000-default.conf
 
+# --- Pastikan hanya MPM prefork yang aktif (mod_php hanya jalan dengan prefork).
+# Kalau ada lebih dari satu MPM, Apache gagal start dengan
+# "AH00534: More than one MPM loaded". Diperiksa saat runtime juga, bukan hanya
+# saat build, supaya container tetap bisa naik.
+MODS=/etc/apache2/mods-enabled
+mapfile -t MPM_LOADS < <(grep -l '^LoadModule mpm' "$MODS"/*.load 2>/dev/null || true)
+echo "[entrypoint] MPM terdeteksi: ${#MPM_LOADS[@]}"
+for f in "${MPM_LOADS[@]}"; do
+  if [ -n "$f" ]; then echo "[entrypoint]   - $f"; fi
+done
+
+if [ "${#MPM_LOADS[@]}" -ne 1 ]; then
+  for f in "$MODS"/mpm_*.load "$MODS"/mpm_*.conf; do
+    [ -e "$f" ] || continue
+    case "$f" in
+      *mpm_prefork*) : ;;
+      *) echo "[entrypoint] menonaktifkan $f"; rm -f "$f" ;;
+    esac
+  done
+fi
+
+if ! grep -q '^LoadModule mpm_prefork' "$MODS/mpm_prefork.load" 2>/dev/null; then
+  echo "[entrypoint] mengaktifkan mpm_prefork"
+  if [ -f /etc/apache2/mods-available/mpm_prefork.load ]; then
+    cp /etc/apache2/mods-available/mpm_prefork.load "$MODS/mpm_prefork.load"
+    cp /etc/apache2/mods-available/mpm_prefork.conf "$MODS/mpm_prefork.conf" 2>/dev/null || true
+  else
+    echo 'LoadModule mpm_prefork_module /usr/lib/apache2/modules/mod_mpm_prefork.so' > "$MODS/mpm_prefork.load"
+  fi
+fi
+
 cd /var/www/html
 
 mkdir -p storage/app/public storage/framework/cache/data storage/framework/sessions storage/framework/views storage/logs bootstrap/cache
@@ -39,10 +70,10 @@ if apache2ctl configtest 2>&1 | grep -q "Syntax OK"; then
   echo "[entrypoint] Apache berjalan di port ${PORT}"
   exec apache2-foreground
 else
-  # Jaring pengaman: kalau konfigurasi Apache bermasalah, aplikasi tetap hidup
-  # lewat server bawaan PHP agar situs tidak ikut mati.
+  # Jaring pengaman terakhir: kalau konfigurasi Apache tetap tidak valid,
+  # aplikasi tetap hidup lewat server bawaan PHP agar situs tidak ikut mati.
   echo "[entrypoint] PERINGATAN: konfigurasi Apache tidak valid, memakai server bawaan PHP"
-  apache2ctl configtest 2>&1 | tail -5 || true
+  apache2ctl configtest 2>&1 | tail -10 || true
   export PHP_CLI_SERVER_WORKERS="${PHP_CLI_SERVER_WORKERS:-4}"
-  exec php artisan serve --host=0.0.0.0 --port="${PORT}"
+  exec php artisan serve --host=0.0.0.0 --port="${PORT}" --no-reload
 fi
