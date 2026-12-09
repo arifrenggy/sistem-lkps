@@ -334,6 +334,7 @@ class StafController extends Controller
             $cleanPath,
             'berkas_dosen/' . $baseName,
             'berkas_kaprodi/' . $baseName,
+            'bukti-lkps/' . $baseName,
             'bukti/' . $baseName,
             'submissions/' . $baseName,
             'uploads/' . $baseName,

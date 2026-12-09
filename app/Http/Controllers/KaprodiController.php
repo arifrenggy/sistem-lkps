@@ -182,13 +182,27 @@ class KaprodiController extends Controller
 
     public function showBerkas(string $filename)
     {
-        $path = storage_path('app/public/berkas_kaprodi/' . $filename);
+        // Nama berkas dibersihkan agar tidak bisa dipakai keluar folder unggahan.
+        $nama = basename(str_replace('\\', '/', $filename));
 
-        if (!file_exists($path)) {
-            abort(404, 'Berkas tidak ditemukan di server.');
+        $kandidat = [
+            'berkas_kaprodi/' . $nama,
+            'berkas_dosen/' . $nama,
+            'bukti-lkps/' . $nama,
+            'bukti/' . $nama,
+            'submissions/' . $nama,
+            'uploads/' . $nama,
+            'dokumen/' . $nama,
+            $nama,
+        ];
+
+        foreach ($kandidat as $relatif) {
+            if (Storage::disk('public')->exists($relatif)) {
+                return Storage::disk('public')->response($relatif);
+            }
         }
 
-        return response()->file($path);
+        abort(404, 'Berkas tidak ditemukan di server.');
     }
 
     public function storeStafUser(Request $request)
