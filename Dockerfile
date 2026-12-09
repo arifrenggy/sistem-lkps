@@ -14,7 +14,8 @@ FROM php:8.3-apache
 RUN apt-get update && apt-get install -y --no-install-recommends \
         git unzip libzip-dev libpng-dev libonig-dev libicu-dev libxml2-dev \
     && docker-php-ext-install -j"$(nproc)" pdo_mysql mbstring bcmath zip intl gd opcache \
-    && a2enmod rewrite headers \
+    && (a2dismod mpm_event mpm_worker || true) \
+    && a2enmod mpm_prefork rewrite headers \
     && apt-get clean
 
 COPY --from=composer:2 /usr/bin/composer /usr/bin/composer
