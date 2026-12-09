@@ -73,9 +73,9 @@
                     <span>Ringkasan Dashboard</span>
                 </a>
 
-                <a href="{{ route('kaprodi.dashboard', ['menu' => 'kelola_data', 'sub_tabel' => '2.A.1']) }}"
+                <a href="{{ route('lkps.kaprodi') }}"
                    class="flex items-center justify-between rounded-xl px-3.5 py-2.5 text-xs font-semibold transition {{ $isKelolaData ? 'bg-indigo-600 text-white shadow-sm' : 'text-slate-300 hover:bg-slate-800/70' }}">
-                    <span>Kelola Data Prodi (2.A &amp; 2.B)</span>
+                    <span>Kelola Data Prodi (1.A - 2.B)</span>
                 </a>
 
                 <div class="space-y-1">
@@ -102,6 +102,18 @@
                             @endforeach
                         </div>
                     @endif
+                </div>
+
+                <a href="{{ route('lkps.tabel', ['sub' => 'prodi']) }}"
+                   class="flex items-center justify-between rounded-xl px-3.5 py-2.5 text-xs font-semibold transition text-slate-300 hover:bg-slate-800/70">
+                    <span>Menu Tabel</span>
+                </a>
+
+                <div class="ml-2 pl-2.5 border-l border-slate-700/80 space-y-1 py-1">
+                    <a href="{{ route('lkps.tabel', ['sub' => 'prodi']) }}"
+                       class="block rounded-lg px-2.5 py-2 text-[11px] text-slate-300 hover:bg-slate-800/80 hover:text-white">Tabel Prodi</a>
+                    <a href="{{ route('lkps.tabel', ['sub' => 'dosen']) }}"
+                       class="block rounded-lg px-2.5 py-2 text-[11px] text-slate-300 hover:bg-slate-800/80 hover:text-white">Tabel Dosen</a>
                 </div>
 
                 <a href="{{ route('kaprodi.dashboard', ['menu' => 'kelola_akun']) }}"
@@ -205,7 +217,7 @@
                             </div>
                         </form>
 
-                        <a href="{{ route('kaprodi.dashboard', ['menu' => 'kelola_data', 'sub_tabel' => '2.A.1']) }}" class="rounded-xl bg-indigo-600 px-5 py-3 text-xs font-bold text-white shadow-md hover:bg-indigo-700 transition flex items-center gap-2">
+                        <a href="{{ route('lkps.kaprodi') }}" class="rounded-xl bg-indigo-600 px-5 py-3 text-xs font-bold text-white shadow-md hover:bg-indigo-700 transition flex items-center gap-2">
                             <span class="text-sm">+</span> Input Data Mandiri Prodi
                         </a>
                     </div>
@@ -310,7 +322,7 @@
                                 <p class="text-xs text-slate-500 mt-0.5">Kelola dan input tabel internal program studi (2.A.1 s.d 2.B.6) sesuai standar borang.</p>
                             </div>
                             <div class="pt-2">
-                                <a href="{{ route('kaprodi.dashboard', ['menu' => 'kelola_data', 'sub_tabel' => '2.A.1']) }}" class="inline-flex items-center justify-center w-full rounded-xl bg-indigo-50 border border-indigo-200 py-2.5 text-xs font-bold text-indigo-700 hover:bg-indigo-100 transition">
+                                <a href="{{ route('lkps.kaprodi') }}" class="inline-flex items-center justify-center w-full rounded-xl bg-indigo-50 border border-indigo-200 py-2.5 text-xs font-bold text-indigo-700 hover:bg-indigo-100 transition">
                                     Buka Menu Data Prodi →
                                 </a>
                             </div>

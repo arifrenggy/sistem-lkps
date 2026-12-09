@@ -3,6 +3,7 @@
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\DosenController;
 use App\Http\Controllers\KaprodiController;
+use App\Http\Controllers\LkpsController;
 use App\Http\Controllers\PublicController;
 use App\Http\Controllers\StafController;
 use Illuminate\Support\Facades\Route;
@@ -68,4 +69,25 @@ Route::middleware(['auth', 'role:staf,superadmin'])->group(function () {
     Route::get('/staf/export-dokumen', [StafController::class, 'exportDocument'])->name('staf.export.doc');
     Route::post('/staf/kaprodi', [StafController::class, 'storeKaprodi'])->name('staf.kaprodi.store');
     Route::put('/staf/kaprodi/{kaprodi}', [StafController::class, 'updateKaprodi'])->name('staf.kaprodi.update');
+});
+
+// ==================== INSTRUMEN LKPS (form per tabel) ====================
+Route::middleware('auth')->group(function () {
+    // Menu Tabel: rekap Tabel Prodi dan Tabel Dosen
+    Route::get('/tabel', [LkpsController::class, 'tabel'])->name('lkps.tabel');
+    Route::put('/tabel/entri/{entry}', [LkpsController::class, 'update'])->name('lkps.update');
+    Route::delete('/tabel/entri/{entry}', [LkpsController::class, 'destroy'])->name('lkps.destroy');
+    Route::post('/tabel/verifikasi', [LkpsController::class, 'verifikasi'])->name('lkps.verifikasi');
+});
+
+// Kaprodi: form tabel prodi 1.A.1 - 2.B.6
+Route::middleware(['auth', 'role:kaprodi'])->group(function () {
+    Route::get('/kaprodi/kelola-prodi', [LkpsController::class, 'kelolaProdi'])->name('lkps.kaprodi');
+    Route::post('/kaprodi/kelola-prodi/{kode}', [LkpsController::class, 'storeProdi'])->name('lkps.prodi.store');
+});
+
+// Dosen: form tabel dosen 1.A.4, 3.A.2, 3.A.3, 3.C.2, 3.C.3, 4.A.2, 4.C.2, 4.C.3
+Route::middleware(['auth', 'role:dosen'])->group(function () {
+    Route::get('/dosen/instrumen', [LkpsController::class, 'instrumenDosen'])->name('lkps.dosen');
+    Route::post('/dosen/instrumen/{kode}', [LkpsController::class, 'storeDosen'])->name('lkps.dosen.store');
 });

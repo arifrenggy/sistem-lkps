@@ -30,6 +30,16 @@
 
             <p class="px-2 pt-4 text-[10px] font-bold tracking-wider text-slate-400 uppercase">Navigasi &amp; 8 Modul Tridarma LKPS</p>
 
+            {{-- Instrumen LKPS per tabel --}}
+            <a href="{{ route('lkps.dosen') }}"
+               class="mb-2 flex items-center justify-between rounded-xl bg-emerald-600 px-3.5 py-2.5 text-xs font-bold text-white shadow-sm hover:bg-emerald-700">
+                <span>Instrumen LKPS (Tabel Dosen)</span>
+            </a>
+            <a href="{{ route('lkps.tabel', ['sub' => 'dosen']) }}"
+               class="mb-2 flex items-center justify-between rounded-xl px-3.5 py-2.5 text-xs font-semibold text-slate-300 hover:bg-slate-800/70">
+                <span>Menu Tabel</span>
+            </a>
+
             {{-- Menu Utama --}}
             <a href="{{ route('dosen.dashboard') }}"
                class="flex items-center justify-between rounded-xl px-3.5 py-2.5 text-xs font-semibold transition {{ !$activeCode ? 'bg-indigo-600 text-white shadow-sm' : 'text-slate-300 hover:bg-slate-800/70' }}">

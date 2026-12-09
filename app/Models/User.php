@@ -16,6 +16,7 @@ class User extends Authenticatable
         'password',
         'role',
         'is_super_admin',
+        'akses_terbatas',
         'identifier',
         'prodi',
         'academic_status',
@@ -35,6 +36,7 @@ class User extends Authenticatable
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
             'is_super_admin' => 'boolean',
+            'akses_terbatas' => 'boolean',
         ];
     }
 

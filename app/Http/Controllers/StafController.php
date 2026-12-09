@@ -25,6 +25,11 @@ class StafController extends Controller
             $allowedTabs[] = 'kaprodi';
         }
 
+        // Akun staf yang dibuat kaprodi hanya boleh memakai menu Pantau & Ekspor.
+        if ($request->user()->akses_terbatas && $request->query('tab') !== 'verifikasi') {
+            return redirect()->route('staf.dashboard', ['tab' => 'verifikasi']);
+        }
+
         $tab = in_array($request->query('tab'), $allowedTabs, true)
             ? $request->query('tab')
             : 'verifikasi';
@@ -78,6 +83,8 @@ class StafController extends Controller
                 'status' => $item->status_verifikasi,
                 'catatan' => $item->catatan_verifikator,
                 'created_at' => $item->created_at,
+                // Tahun akademik berjalan dipakai sebagai penanda TS pada antrean.
+                'ts' => $this->tahunAkademik($item->created_at),
             ];
         });
 
@@ -90,7 +97,10 @@ class StafController extends Controller
             'revisi' => $allQueue->where('status', 'Need Revision')->count(),
         ];
 
-        $filteredQueue = $allQueue->filter(function ($row) use ($statusFilter, $search) {
+        $tsFilter = (string) $request->query('ts', '');
+        $formatEkspor = (string) $request->query('format', 'PDF');
+
+        $filteredQueue = $allQueue->filter(function ($row) use ($statusFilter, $search, $tsFilter) {
             $matchStatus = match ($statusFilter) {
                 'Pending' => $row['status'] === 'Pending',
                 'Valid' => $row['status'] === 'Approved',
@@ -104,8 +114,12 @@ class StafController extends Controller
                 || str_contains(strtolower($row['judul']), $needle)
                 || str_contains(strtolower($row['kategori']), $needle);
 
-            return $matchStatus && $matchSearch;
+            $matchTs = $tsFilter === '' || ($row['ts'] ?? '') === $tsFilter;
+
+            return $matchStatus && $matchSearch && $matchTs;
         })->values();
+
+        $daftarTs = $allQueue->pluck('ts')->filter()->unique()->sortDesc()->values();
 
         $assignments = StaffAssignment::latest()->get();
         $dosenAssignments = $assignments->where('kategori_sdm', 'Dosen (DTPR)')->values();
@@ -122,6 +136,8 @@ class StafController extends Controller
                 'periode_tahun' => $item->periode_tahun ?? '-',
                 'sub_tabel' => $item->sub_tabel,
                 'created_at' => $item->created_at,
+                // Tahun akademik berjalan dipakai sebagai penanda TS pada antrean.
+                'ts' => $this->tahunAkademik($item->created_at),
             ];
         });
 
@@ -134,6 +150,8 @@ class StafController extends Controller
                 'periode_tahun' => $item->tahun_periode ?? '-',
                 'sub_tabel' => $item->kode_tabel,
                 'created_at' => $item->created_at,
+                // Tahun akademik berjalan dipakai sebagai penanda TS pada antrean.
+                'ts' => $this->tahunAkademik($item->created_at),
             ];
         });
 
@@ -180,6 +198,9 @@ class StafController extends Controller
             'mhsStatusFilter',
             'queueStats',
             'filteredQueue',
+            'formatEkspor',
+            'tsFilter',
+            'daftarTs',
             'assignments',
             'dosenAssignments',
             'tendikAssignments',
@@ -569,5 +590,16 @@ class StafController extends Controller
 
         return redirect()->route('staf.dashboard', ['tab' => 'mahasiswa'])
             ->with('success_popup', 'Akun Mahasiswa "' . $nama . '" berhasil dihapus.');
+    }
+
+    /**
+     * Tahun akademik (TS) dari sebuah tanggal: pergantian tahun akademik tiap September.
+     */
+    private function tahunAkademik($tanggal): string
+    {
+        $d = $tanggal instanceof \Carbon\Carbon ? $tanggal : \Carbon\Carbon::parse($tanggal);
+        $awal = $d->month >= 9 ? $d->year : $d->year - 1;
+
+        return $awal . '/' . ($awal + 1);
     }
 }

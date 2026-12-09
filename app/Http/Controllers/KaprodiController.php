@@ -206,6 +206,8 @@ class KaprodiController extends Controller
             'role' => 'staf',
             'prodi' => Auth::user()->prodi ?? 'Teknik Informatika',
             'academic_status' => 'Aktif',
+            // Akun yang dibuat kaprodi hanya memakai menu Pantau & Ekspor.
+            'akses_terbatas' => true,
         ]);
 
         return redirect()->route('kaprodi.dashboard', ['menu' => 'kelola_akun'])

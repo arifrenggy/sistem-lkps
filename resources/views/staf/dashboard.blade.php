@@ -42,12 +42,20 @@
                     <span class="rounded-md bg-slate-800 px-2 py-0.5 text-[11px] text-slate-200">{{ $queueStats['pending'] ?? 0 }}</span>
                 </a>
 
+                {{-- Menu Tabel: rekap tabel prodi & dosen --}}
+                <a href="{{ route('lkps.tabel', ['sub' => 'prodi']) }}"
+                   class="flex items-center justify-between rounded-xl px-3.5 py-2.5 text-slate-300 transition hover:bg-slate-800/70">
+                    <span>Menu Tabel</span>
+                </a>
+
+                @unless(auth()->user()->akses_terbatas)
                 {{-- Menu 2: Kelola Akun dan Prodi --}}
                 <a href="{{ route('staf.dashboard', ['tab' => 'kaprodi']) }}"
                    class="flex items-center justify-between rounded-xl px-3.5 py-2.5 transition {{ ($tab ?? '') === 'kaprodi' ? 'bg-indigo-600 text-white shadow-sm' : 'text-slate-300 hover:bg-slate-800/70' }}">
                     <span>Kelola Akun dan Prodi</span>
                     <span class="rounded-md bg-amber-500/20 text-amber-200 px-2 py-0.5 text-[11px]">Admin</span>
                 </a>
+                @endunless
             </nav>
         </div>
 
@@ -236,11 +244,30 @@
                         <h1 class="text-xl md:text-2xl font-bold text-slate-900 mt-2">Pantau &amp; Ekspor</h1>
                         <p class="text-xs md:text-sm text-slate-500 mt-1">Cek preview bukti secara langsung dan lakukan ekspor dokumen.</p>
                     </div>
-                    <form action="{{ route('staf.dashboard') }}" method="GET" class="flex gap-2">
-                        <input type="hidden" name="tab" value="verifikasi">
-                        <input type="text" name="q" value="{{ $search ?? '' }}" placeholder="Cari nama, kegiatan, modul..." class="rounded-xl border border-slate-300 px-3.5 py-2 text-xs w-56 sm:w-64">
-                        <button type="submit" class="rounded-xl bg-indigo-600 px-4 py-2 text-xs font-semibold text-white hover:bg-indigo-700">Cari</button>
-                    </form>
+                    <div class="flex flex-wrap items-center gap-2">
+                        <a href="{{ $filteredQueue->first()['bukti_url'] ?? '#' }}" target="_blank"
+                           class="rounded-xl border border-slate-300 px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50">
+                            Lihat Berkas
+                        </a>
+                        <form action="{{ route('staf.dashboard') }}" method="GET" class="flex flex-wrap items-center gap-2">
+                            <input type="hidden" name="tab" value="verifikasi">
+                            <input type="text" name="q" value="{{ $search ?? '' }}" placeholder="Cari nama, kegiatan, modul..." class="rounded-xl border border-slate-300 px-3.5 py-2 text-xs w-48 sm:w-56">
+                            <label class="text-[11px] font-semibold text-slate-500">TS</label>
+                            <select name="ts" onchange="this.form.submit()" class="rounded-xl border border-slate-300 px-3 py-2 text-xs">
+                                <option value="">Semua TS</option>
+                                @foreach(($daftarTs ?? collect()) as $ts)
+                                    <option value="{{ $ts }}" @selected(($tsFilter ?? '') === $ts)>{{ $ts }}</option>
+                                @endforeach
+                            </select>
+                            <label class="text-[11px] font-semibold text-slate-500">Tipe</label>
+                            <select name="format" onchange="this.form.submit()" class="rounded-xl border border-slate-300 px-3 py-2 text-xs">
+                                @foreach(['PDF' => 'PDF', 'Excel' => 'Excel', 'Word' => 'Word'] as $val => $label)
+                                    <option value="{{ $val }}" @selected(($formatEkspor ?? 'PDF') === $val)>{{ $label }}</option>
+                                @endforeach
+                            </select>
+                            <button type="submit" class="rounded-xl bg-indigo-600 px-4 py-2 text-xs font-semibold text-white hover:bg-indigo-700">Cari</button>
+                        </form>
+                    </div>
                 </div>
 
                 {{-- Tabel Antrean Dokumen dengan Aksi Ekspor --}}
@@ -292,7 +319,7 @@
                                         <td class="py-3.5 px-4 text-right">
                                             @if($row['bukti_url'])
                                                 <a href="{{ $row['bukti_url'] }}" target="_blank" class="rounded-xl bg-indigo-600 px-3.5 py-1.5 font-semibold text-white hover:bg-indigo-700 transition shadow-sm inline-block">
-                                                    ↓ Ekspor Berkas
+                                                    ↓ Ekspor {{ $formatEkspor ?? 'PDF' }}
                                                 </a>
                                             @else
                                                 <span class="text-slate-400">Tidak ada file</span>

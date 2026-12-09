@@ -37,7 +37,19 @@
                     </div>
                 </a>
 
-                <!-- 10 Menu Navigasi Desktop dengan Dropdown -->
+                <!-- Tombol aksi utama, ditempatkan dekat logo agar mudah terlihat -->
+                <div class="hidden sm:flex items-center gap-2 shrink-0">
+                    <a href="#profil"
+                       class="px-4 py-1.5 rounded-full bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold shadow-2xs transition">
+                        Visit Website
+                    </a>
+                    <a href="{{ route('login') }}"
+                       class="px-4 py-1.5 rounded-full bg-amber-400 hover:bg-amber-500 text-slate-950 text-xs font-bold shadow-2xs transition">
+                        Portal Akademik
+                    </a>
+                </div>
+
+                <!-- Menu Navigasi Desktop dengan Dropdown -->
                 <nav class="hidden xl:flex items-center gap-1 text-[13px] font-semibold text-slate-700">
                     @foreach($navMenus as $menu)
                         <div class="relative" x-data="{ open: false }" @mouseenter="open = true" @mouseleave="open = false">
@@ -84,16 +96,6 @@
                         </svg>
                     </button>
 
-                    <div class="flex flex-col gap-1.5">
-                        <a href="#profil"
-                           class="px-4 py-1.5 rounded-full bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold text-center shadow-2xs transition">
-                            Visit Website
-                        </a>
-                        <a href="{{ route('login') }}"
-                           class="px-4 py-1.5 rounded-full bg-amber-400 hover:bg-amber-500 text-slate-950 text-xs font-bold text-center shadow-2xs transition">
-                            Portal Akademik
-                        </a>
-                    </div>
                 </div>
 
                 <!-- Tombol Menu Mobile -->
@@ -323,9 +325,109 @@
         </div>
     </section>
 
+    {{-- Struktur organisasi dan visi misi ringkas (bagian dari menu Profil) --}}
+    <section id="struktur" class="py-16 bg-slate-50 border-y border-slate-200 reveal">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6">
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+                <div class="rounded-2xl bg-white border border-slate-200 p-6">
+                    <span class="px-3 py-1 rounded-full bg-blue-50 text-blue-700 text-xs font-bold uppercase tracking-wider">Visi &amp; Misi</span>
+                    <h2 class="mt-3 text-xl font-extrabold text-slate-900">Fakultas Sains dan Teknik</h2>
+                    <p class="mt-3 text-sm text-slate-600 leading-relaxed">
+                        Menjadi fakultas unggul dalam pengembangan ilmu sains dan teknik yang berdaya guna bagi masyarakat,
+                        dengan pembelajaran berbasis luaran, penelitian terapan, dan pengabdian yang terukur.
+                    </p>
+                    <ul class="mt-4 space-y-2 text-sm text-slate-600">
+                        <li>1. Menyelenggarakan pendidikan sains dan teknik bermutu sesuai kebutuhan pengguna lulusan.</li>
+                        <li>2. Mengembangkan penelitian yang mendukung kebutuhan daerah dan nasional.</li>
+                        <li>3. Melaksanakan pengabdian kepada masyarakat berbasis keilmuan.</li>
+                        <li>4. Menerapkan tata kelola fakultas yang akuntabel melalui sistem penjaminan mutu.</li>
+                    </ul>
+                </div>
+
+                <div class="rounded-2xl bg-white border border-slate-200 p-6">
+                    <span class="px-3 py-1 rounded-full bg-emerald-50 text-emerald-700 text-xs font-bold uppercase tracking-wider">Struktur Organisasi</span>
+                    <h2 class="mt-3 text-xl font-extrabold text-slate-900">Pimpinan dan Unit Pengelola</h2>
+                    <ul class="mt-4 space-y-3 text-sm">
+                        <li class="flex items-start gap-3">
+                            <span class="mt-1 h-2 w-2 rounded-full bg-emerald-500"></span>
+                            <div>
+                                <p class="font-bold text-slate-800">Dekan Fakultas Sains dan Teknik</p>
+                                <p class="text-xs text-slate-500">Pimpinan UPPS dan penanggung jawab mutu fakultas</p>
+                            </div>
+                        </li>
+                        <li class="flex items-start gap-3">
+                            <span class="mt-1 h-2 w-2 rounded-full bg-emerald-500"></span>
+                            <div>
+                                <p class="font-bold text-slate-800">Wakil Dekan Bidang Akademik</p>
+                                <p class="text-xs text-slate-500">Kurikulum, pembelajaran dan penjaminan mutu akademik</p>
+                            </div>
+                        </li>
+                        <li class="flex items-start gap-3">
+                            <span class="mt-1 h-2 w-2 rounded-full bg-emerald-500"></span>
+                            <div>
+                                <p class="font-bold text-slate-800">Ketua Program Studi</p>
+                                <p class="text-xs text-slate-500">
+                                    {{ collect($prodiList ?? [])->pluck('nama')->filter()->take(4)->join(', ') ?: 'Teknik Informatika dan Sistem Informasi' }}
+                                </p>
+                            </div>
+                        </li>
+                        <li class="flex items-start gap-3">
+                            <span class="mt-1 h-2 w-2 rounded-full bg-emerald-500"></span>
+                            <div>
+                                <p class="font-bold text-slate-800">Unit Penjaminan Mutu (UPM)</p>
+                                <p class="text-xs text-slate-500">Audit mutu internal dan pendampingan akreditasi LAM-INFOKOM</p>
+                            </div>
+                        </li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </section>
+
+
     <!-- SECTION 2: VISUALISASI DATA KINERJA & AKREDITASI (CHART.JS SAAT SCROLL) -->
     <section id="visualisasi-data" class="py-16 bg-white border-y border-slate-200 reveal">
         <div class="max-w-7xl mx-auto px-4 sm:px-6">
+            {{-- Sortir TS dan diagram target vs capaian --}}
+            <div class="mb-10 rounded-2xl border border-slate-200 bg-slate-50 p-5">
+                <div class="flex flex-wrap items-center justify-between gap-3">
+                    <div>
+                        <h3 class="text-base font-extrabold text-slate-900">Target dan Pencapaian Indikator LKPS</h3>
+                        <p class="text-xs text-slate-500">Dihitung otomatis dari data yang diinput kaprodi dan dosen.</p>
+                    </div>
+                    <form method="GET" action="#visualisasi-data" class="flex items-center gap-2">
+                        <label class="text-xs font-bold text-slate-600">Sortir TS</label>
+                        <select name="ts" onchange="this.form.submit()"
+                                class="rounded-xl border border-slate-300 px-3 py-2 text-xs font-semibold">
+                            @foreach(($daftarTs ?? collect()) as $ts)
+                                <option value="{{ $ts }}" @selected(($tsAktif ?? '') === $ts)>{{ $ts }}</option>
+                            @endforeach
+                            @if(($daftarTs ?? collect())->isEmpty())
+                                <option value="{{ $tsAktif }}">{{ $tsAktif }}</option>
+                            @endif
+                        </select>
+                    </form>
+                </div>
+
+                <div class="mt-5 space-y-3">
+                    @foreach(($targetPencapaian ?? collect()) as $ind)
+                        <div>
+                            <div class="flex items-center justify-between text-xs font-semibold text-slate-700">
+                                <span>{{ $ind['kode'] }} {{ $ind['label'] }}</span>
+                                <span>{{ $ind['capaian'] }} / {{ $ind['target'] }} ({{ $ind['persen'] }}%)</span>
+                            </div>
+                            <div class="mt-1 h-3 w-full overflow-hidden rounded-full bg-slate-200">
+                                <div class="h-3 rounded-full bg-emerald-500" style="width: {{ $ind['persen'] }}%"></div>
+                            </div>
+                        </div>
+                    @endforeach
+                </div>
+
+                <p class="mt-4 text-[11px] font-semibold text-slate-500">
+                    Tabel prodi terisi pada TS {{ $tsAktif }}: {{ $tabelProdiTerisi ?? 0 }} dari 16 tabel (1.A.1 – 2.B.6).
+                </p>
+            </div>
+
             <div class="text-center max-w-3xl mx-auto mb-12">
                 <span class="px-3 py-1 rounded-full bg-amber-100 text-amber-800 text-xs font-bold uppercase">
                     Dashboard Publik • Visualisasi Data Admin
