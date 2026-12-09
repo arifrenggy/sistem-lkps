@@ -1,0 +1,17 @@
+.git
+.gitignore
+node_modules
+vendor
+app.rar
+sistem_lkps.sql
+storage/app/*
+storage/logs/*
+storage/framework/cache/data/*
+storage/framework/sessions/*
+storage/framework/views/*
+bootstrap/cache/*
+.env
+.env.*
+*.log
+Dockerfile
+.dockerignore
