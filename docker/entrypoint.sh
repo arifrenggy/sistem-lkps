@@ -63,6 +63,30 @@ echo "[entrypoint] jumlah pengguna di database: ${USERS:-0}"
 if [ "${USERS:-0}" -le 5 ] && [ "${USERS:-0}" -gt 0 ]; then
   echo "[entrypoint] akun terdaftar: $(php artisan tinker --execute='echo \App\Models\User::query()->get()->map(fn($u) => $u->email." (".$u->role.")")->implode(", ");' 2>/dev/null || echo "-")"
 fi
+# Pengosongan data aplikasi sekali jalan, dipakai saat menyiapkan sistem
+# untuk uji coba dari nol. Akun pengguna dan tabel internal Laravel tetap
+# disimpan. Penanda mencegah pengosongan terulang di deploy berikutnya.
+RESET_MARKER=/var/www/html/storage/app/.data-reset
+if [ "${LKPS_RESET_DATA:-0}" = "1" ] && [ ! -f "$RESET_MARKER" ]; then
+  echo "[entrypoint] mengosongkan data aplikasi (akun pengguna tetap disimpan)"
+  php artisan tinker --execute='
+$keep = ["users","migrations","sessions","cache","cache_locks","jobs","job_batches","failed_jobs","password_reset_tokens"];
+$db = \Illuminate\Support\Facades\DB::connection();
+$db->statement("SET FOREIGN_KEY_CHECKS=0");
+$cleared = [];
+foreach ($db->select("SHOW TABLES") as $row) {
+    $table = array_values((array) $row)[0];
+    if (! in_array($table, $keep, true)) {
+        $db->table($table)->delete();
+        $cleared[] = $table;
+    }
+}
+$db->statement("SET FOREIGN_KEY_CHECKS=1");
+echo "dikosongkan: ".implode(", ", $cleared);
+' 2>&1 | sed 's/\x1b\[[0-9;]*m//g' | tr -d '\r' | tail -2
+  touch "$RESET_MARKER"
+fi
+
 # Akun & data demo untuk uji coba. Dijalankan sekali saja; penanda disimpan
 # di volume persisten supaya tidak menumpuk data setiap deploy.
 SEED_MARKER=/var/www/html/storage/app/.demo-seeded
