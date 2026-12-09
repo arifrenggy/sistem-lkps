@@ -59,6 +59,7 @@ for i in $(seq 1 10); do
 done
 
 USERS=$(php artisan tinker --execute='echo \App\Models\User::count();' 2>/dev/null | tr -dc '0-9' || echo 0)
+echo "[entrypoint] jumlah pengguna di database: ${USERS:-0}"
 if [ "${USERS:-0}" = "0" ]; then
   echo "[entrypoint] database kosong - menjalankan seeder"
   php artisan db:seed --force --no-interaction || true
