@@ -68,6 +68,23 @@ if [ "${USERS:-0}" = "0" ]; then
   php artisan db:seed --force --no-interaction || true
 fi
 
+# Migrasi awal membuat akun superadmin@admin.com tanpa kolom role dan
+# is_super_admin, sehingga akun itu tidak bisa membuka dashboard staf.
+# Pulihkan sekali saja (aman dijalankan berulang).
+ADMIN_FIX=$(php artisan tinker --execute='
+$email = getenv("LKPS_ADMIN_EMAIL") ?: "superadmin@admin.com";
+$u = \App\Models\User::where("email", $email)->first();
+if ($u && ! $u->is_super_admin) {
+    $u->role = "staf";
+    $u->is_super_admin = true;
+    $u->save();
+    echo "peran superadmin dipulihkan untuk ".$email;
+} else {
+    echo "akun superadmin sudah benar";
+}
+' 2>/dev/null | sed 's/\x1b\[[0-9;]*m//g' | tr -d '\r' | tail -1 || true)
+echo "[entrypoint] ${ADMIN_FIX:-cek akun superadmin dilewati}"
+
 php artisan config:cache >/dev/null 2>&1 || true
 
 if apache2ctl configtest 2>&1 | grep -q "Syntax OK"; then
