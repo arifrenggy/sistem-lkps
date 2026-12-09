@@ -60,6 +60,9 @@ done
 
 USERS=$(php artisan tinker --execute='echo \App\Models\User::count();' 2>/dev/null | tr -dc '0-9' || echo 0)
 echo "[entrypoint] jumlah pengguna di database: ${USERS:-0}"
+if [ "${USERS:-0}" -le 5 ] && [ "${USERS:-0}" -gt 0 ]; then
+  echo "[entrypoint] akun terdaftar: $(php artisan tinker --execute='echo \App\Models\User::query()->get()->map(fn($u) => $u->email." (".$u->role.")")->implode(", ");' 2>/dev/null || echo "-")"
+fi
 if [ "${USERS:-0}" = "0" ]; then
   echo "[entrypoint] database kosong - menjalankan seeder"
   php artisan db:seed --force --no-interaction || true
