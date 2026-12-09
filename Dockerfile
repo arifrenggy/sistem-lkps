@@ -11,13 +11,28 @@ RUN npm run build
 # ---------- 2. Runtime Laravel (PHP 8.3 + Apache) ----------
 FROM php:8.3-apache
 
+# mod_php hanya kompatibel dengan MPM prefork. Pastikan HANYA prefork yang
+# aktif: hapus semua symlink MPM lalu buat ulang prefork saja, sehingga
+# error "AH00534: More than one MPM loaded" tidak mungkin terjadi lagi.
 RUN apt-get update && apt-get install -y --no-install-recommends \
         git unzip libzip-dev libpng-dev libonig-dev libicu-dev libxml2-dev \
     && docker-php-ext-install -j"$(nproc)" pdo_mysql mbstring bcmath zip intl gd opcache \
-    && (a2dismod -f mpm_event mpm_worker || true) \
-    && a2enmod -f mpm_prefork rewrite headers \
-    && apache2ctl configtest \
-    && apt-get clean
+    && rm -f /etc/apache2/mods-enabled/mpm_*.load /etc/apache2/mods-enabled/mpm_*.conf \
+    && cp /etc/apache2/mods-available/mpm_prefork.load /etc/apache2/mods-enabled/mpm_prefork.load \
+    && cp /etc/apache2/mods-available/mpm_prefork.conf /etc/apache2/mods-enabled/mpm_prefork.conf \
+    && a2enmod rewrite headers \
+    && echo "ServerName localhost" >> /etc/apache2/apache2.conf \
+    && apt-get clean \
+    && rm -rf /var/lib/apt/lists/*
+
+# Gagal build lebih awal kalau konfigurasi Apache tidak valid, dan tampilkan
+# MPM mana saja yang aktif untuk memudahkan diagnosa.
+RUN set -eux; \
+    ls -l /etc/apache2/mods-enabled/mpm_*; \
+    grep -h "^LoadModule mpm" /etc/apache2/apache2.conf /etc/apache2/mods-enabled/*.load > /tmp/mpm.txt || true; \
+    cat /tmp/mpm.txt; \
+    [ "$(wc -l < /tmp/mpm.txt)" -eq 1 ]; \
+    apache2ctl configtest
 
 COPY --from=composer:2 /usr/bin/composer /usr/bin/composer
 

@@ -35,5 +35,14 @@ fi
 
 php artisan config:cache >/dev/null 2>&1 || true
 
-echo "[entrypoint] Apache berjalan di port ${PORT}"
-exec apache2-foreground
+if apache2ctl configtest 2>&1 | grep -q "Syntax OK"; then
+  echo "[entrypoint] Apache berjalan di port ${PORT}"
+  exec apache2-foreground
+else
+  # Jaring pengaman: kalau konfigurasi Apache bermasalah, aplikasi tetap hidup
+  # lewat server bawaan PHP agar situs tidak ikut mati.
+  echo "[entrypoint] PERINGATAN: konfigurasi Apache tidak valid, memakai server bawaan PHP"
+  apache2ctl configtest 2>&1 | tail -5 || true
+  export PHP_CLI_SERVER_WORKERS="${PHP_CLI_SERVER_WORKERS:-4}"
+  exec php artisan serve --host=0.0.0.0 --port="${PORT}"
+fi
