@@ -51,6 +51,19 @@ php artisan serve
 
 Buka `http://127.0.0.1:8000`. Sesuaikan `DB_USERNAME` dan `DB_PASSWORD` di `.env` dengan kredensial MySQL lokal.
 
+## Batas Unggah Berkas (php.ini)
+
+Aplikasi menerima berkas bukti sampai 10 MB, tetapi PHP bawaannya sering hanya 2 MB.
+Sesuaikan `php.ini` agar unggahan besar tidak gagal:
+
+```
+upload_max_filesize = 20M
+post_max_size = 25M
+max_execution_time = 120
+```
+
+Setelah mengubah, jalankan ulang server (Apache/Laragon/XAMPP atau `php artisan serve`).
+
 ## Akun Contoh
 
 Semua akun di bawah dibuat oleh seeder dengan kata sandi **`password`**.

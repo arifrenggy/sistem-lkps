@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\LkpsEntry;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Validation\ValidationException;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 
@@ -98,10 +99,30 @@ class LkpsController extends Controller
 
     // ==================== SIMPAN / UBAH / HAPUS ====================
 
+    /**
+     * Berkas yang ditolak PHP karena melebihi post_max_size tidak muncul sebagai file,
+     * sehingga pengguna perlu diberi tahu penyebabnya.
+     */
+    private function pastikanUnggahanMasuk(Request $request): void
+    {
+        if ($request->hasFile('berkas_bukti')) {
+            return;
+        }
+
+        $panjang = (int) $request->server('CONTENT_LENGTH');
+        if ($panjang > 0 && empty($request->all()) && empty($request->files->all())) {
+            throw ValidationException::withMessages([
+                'berkas_bukti' => 'Berkas gagal diunggah karena ukurannya melebihi batas server. Perkecil berkas atau naikkan upload_max_filesize dan post_max_size pada php.ini.',
+            ]);
+        }
+    }
+
     private function simpan(Request $request, string $kode, string $pemilik)
     {
         $skema = LkpsEntry::skema($kode);
         abort_unless($skema && $skema['pemilik'] === $pemilik, 404);
+
+        $this->pastikanUnggahanMasuk($request);
 
         $data = $request->validate($this->aturanValidasi($skema));
         $user = $request->user();
