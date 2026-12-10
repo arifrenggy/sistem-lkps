@@ -219,6 +219,7 @@ return [
         'periode' => true,
         'kolom' => [
             ['key' => 'jenis_pengembangan', 'label' => 'Jenis Pengembangan', 'type' => 'text'],
+            ['key' => 'nama_dtpr', 'label' => 'Nama DTPR', 'type' => 'text'],
             ['key' => 'jumlah_dtpr', 'label' => 'Jumlah DTPR', 'type' => 'number'],
             ['key' => 'ts2', 'label' => 'TS-2', 'type' => 'number'],
             ['key' => 'ts1', 'label' => 'TS-1', 'type' => 'number'],
