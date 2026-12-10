@@ -92,7 +92,7 @@
                                     $isSubActive = ($activeDosenModul === $code);
                                     $subCount = \App\Models\LkpsEntry::where('pemilik', 'dosen')->where('prodi', auth()->user()->prodi)->where('kode_tabel', $code)->count();
                                 @endphp
-                                <a href="{{ route('lkps.dosen', ['tabel' => $code]) }}"
+                                <a href="{{ route('kaprodi.dashboard', ['menu' => 'rekap_dosen', 'dosen_modul' => $code]) }}"
                                    class="flex items-center justify-between gap-2 rounded-lg px-2.5 py-2 text-[11px] transition {{ $isSubActive ? 'bg-indigo-500/30 text-indigo-200 font-bold border border-indigo-400/40' : 'text-slate-300 hover:bg-slate-800/80 hover:text-white' }}">
                                     <span class="truncate">{{ $label }}</span>
                                     <span class="rounded bg-slate-800 px-1.5 py-0.5 text-[10px] font-semibold shrink-0 {{ $isSubActive ? 'text-indigo-200' : 'text-slate-300' }}">
@@ -417,6 +417,39 @@
 
             {{-- 2. KONDISI: REKAP & PERIKSA DOSEN --}}
             @elseif($isRekapDosen)
+                @php
+                    $skemaModul = $activeDosenModul !== 'SEMUA' ? \App\Models\LkpsEntry::skema($activeDosenModul) : null;
+                @endphp
+                @if($skemaModul && ($skemaModul['pemilik'] ?? '') === 'dosen')
+                    {{-- Submenu modul dipilih: kaprodi menginput data dosen dengan form Instrumen LKPS --}}
+                    <div class="rounded-2xl bg-white p-6 border border-slate-200/90 shadow-2xs space-y-4">
+                        <div class="border-b border-slate-100 pb-3">
+                            <p class="text-[11px] font-bold uppercase tracking-wider text-indigo-600">Instrumen LKPS · Tabel {{ $activeDosenModul }}</p>
+                            <h2 class="text-base font-bold text-slate-900 mt-0.5">Form Input {{ $skemaModul['nama'] }} ({{ $activeDosenModul }})</h2>
+                            <p class="text-xs text-slate-500 mt-0.5">Isi atribut sesuai tabel LKPS. Data tersimpan berstatus Pending sampai diperiksa.</p>
+                        </div>
+                        @include('lkps.partials.form-fields', [
+                            'skema' => $skemaModul,
+                            'aksi' => route('lkps.dosen.store', $activeDosenModul),
+                            'metode' => null,
+                            'isi' => [],
+                            'tombol' => 'Simpan Data ' . $activeDosenModul,
+                        ])
+                    </div>
+
+                    <div class="rounded-2xl bg-white p-6 border border-slate-200/90 shadow-2xs">
+                        <h2 class="text-base font-bold text-slate-900">Riwayat {{ $skemaModul['nama'] }} ({{ $activeDosenModul }})</h2>
+                        @include('lkps.partials.daftar', [
+                            'skema' => $skemaModul,
+                            'entri' => \App\Models\LkpsEntry::with('user')
+                                ->where('pemilik', 'dosen')
+                                ->where('kode_tabel', $activeDosenModul)
+                                ->where('prodi', auth()->user()->prodi)
+                                ->latest()
+                                ->get(),
+                        ])
+                    </div>
+                @else
                 <div class="rounded-2xl bg-white p-6 border border-slate-200/90 shadow-2xs space-y-4">
                     <div class="flex items-center justify-between border-b border-slate-100 pb-3">
                         <div>
@@ -480,6 +513,7 @@
                         </table>
                     </div>
                 </div>
+                @endif
 
             {{-- 3. KONDISI: KELOLA DATA PRODI (DATA PRODI) --}}
             @elseif($isKelolaData)
