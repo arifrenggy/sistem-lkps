@@ -199,6 +199,11 @@ class LkpsController extends Controller
 
         $entry = LkpsEntry::findOrFail($data['entri_id']);
 
+        // Kaprodi hanya boleh memverifikasi entri prodinya sendiri.
+        if ($request->user()->role === 'kaprodi') {
+            abort_unless($entry->prodi === $request->user()->prodi, 403, 'Entri ini milik prodi lain.');
+        }
+
         $entry->update([
             'status' => $data['status'],
             'catatan_kaprodi' => $data['catatan_kaprodi'] ?? null,
@@ -276,7 +281,7 @@ class LkpsController extends Controller
         $user = $request->user();
 
         $boleh = $entry->user_id === $user->id
-            || $user->role === 'kaprodi'
+            || ($user->role === 'kaprodi' && $entry->prodi === $user->prodi)
             || $user->is_super_admin;
 
         abort_unless($boleh, 403);

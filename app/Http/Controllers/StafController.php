@@ -462,7 +462,7 @@ class StafController extends Controller
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'email', 'max:255', 'unique:users,email'],
-            'password' => ['required', 'string', 'min:6'],
+            'password' => ['required', 'string', 'min:8'],
             'identifier' => ['nullable', 'string', 'max:100'],
             'prodi' => ['required', 'string', 'max:255'],
         ]);
@@ -495,7 +495,7 @@ class StafController extends Controller
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'email', 'max:255', 'unique:users,email,' . $kaprodi->id],
-            'password' => ['nullable', 'string', 'min:6'],
+            'password' => ['nullable', 'string', 'min:8'],
             'identifier' => ['nullable', 'string', 'max:100'],
             'prodi' => ['required', 'string', 'max:255'],
         ]);
@@ -527,7 +527,7 @@ class StafController extends Controller
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'email', 'max:255', 'unique:users,email'],
-            'password' => ['required', 'string', 'min:6'],
+            'password' => ['required', 'string', 'min:8'],
             'identifier' => ['nullable', 'string', 'max:100'],
             'prodi' => ['required', 'string', 'max:255'],
             'angkatan' => ['nullable', 'integer', 'min:1900', 'max:2100'],
@@ -556,7 +556,7 @@ class StafController extends Controller
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'email', 'max:255', 'unique:users,email,' . $mahasiswa->id],
-            'password' => ['nullable', 'string', 'min:6'],
+            'password' => ['nullable', 'string', 'min:8'],
             'identifier' => ['nullable', 'string', 'max:100'],
             'prodi' => ['required', 'string', 'max:255'],
             'angkatan' => ['nullable', 'integer', 'min:1900', 'max:2100'],
