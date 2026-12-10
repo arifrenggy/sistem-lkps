@@ -49,7 +49,7 @@
             {{-- 8 Modul LKPS --}}
             <div class="space-y-1">
                 @foreach($modules as $kode => $namaModul)
-                    <a href="{{ route('dosen.dashboard', ['modul' => $kode]) }}"
+                    <a href="{{ route('lkps.dosen', ['tabel' => $kode]) }}"
                        class="flex items-center justify-between gap-2 rounded-xl px-3.5 py-2.5 text-xs font-medium transition {{ $activeCode === $kode ? 'bg-indigo-600 text-white font-semibold shadow-sm' : 'text-slate-300 hover:bg-slate-800/70' }}">
                         <span class="truncate">{{ $namaModul }}</span>
                         <span class="rounded-md px-2 py-0.5 text-[11px] font-mono shrink-0 {{ $activeCode === $kode ? 'bg-indigo-500 text-white' : 'bg-slate-800 text-slate-400' }}">
@@ -143,7 +143,7 @@
 
                 {{-- 4 Kartu Ringkasan Utama (Warna Pastel dengan Border Lebih Tegas) --}}
                 <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
-                    <a href="{{ route('dosen.dashboard', ['modul' => '1.A.4']) }}" class="rounded-2xl bg-emerald-50/60 p-6 border-2 border-emerald-300 hover:border-emerald-500 shadow-sm transition">
+                    <a href="{{ route('lkps.dosen', ['tabel' => '1.A.4']) }}" class="rounded-2xl bg-emerald-50/60 p-6 border-2 border-emerald-300 hover:border-emerald-500 shadow-sm transition">
                         <div class="flex items-center justify-between text-xs font-semibold">
                             <span class="text-emerald-900 text-sm font-bold">Beban EWMP</span>
                             <span class="rounded bg-emerald-200/80 text-emerald-900 px-2 py-0.5 font-mono text-xs font-bold">Tabel 1.A.4</span>
@@ -152,7 +152,7 @@
                         <p class="text-xs text-slate-600 mt-1.5 font-medium">Total Beban Kerja (EWMP) Aktif</p>
                     </a>
 
-                    <a href="{{ route('dosen.dashboard', ['modul' => '3.A.2']) }}" class="rounded-2xl bg-sky-50/60 p-6 border-2 border-sky-300 hover:border-sky-500 shadow-sm transition">
+                    <a href="{{ route('lkps.dosen', ['tabel' => '3.A.2']) }}" class="rounded-2xl bg-sky-50/60 p-6 border-2 border-sky-300 hover:border-sky-500 shadow-sm transition">
                         <div class="flex items-center justify-between text-xs font-semibold">
                             <span class="text-sky-900 text-sm font-bold">Riset &amp; Pengembangan</span>
                             <span class="rounded bg-sky-200/80 text-sky-900 px-2 py-0.5 font-mono text-xs font-bold">Tabel 3.A.2–3</span>
@@ -161,7 +161,7 @@
                         <p class="text-xs text-slate-600 mt-1.5 font-medium">Penelitian &amp; Pengembangan DTPR</p>
                     </a>
 
-                    <a href="{{ route('dosen.dashboard', ['modul' => '3.C.2']) }}" class="rounded-2xl bg-pink-50/60 p-6 border-2 border-pink-300 hover:border-pink-500 shadow-sm transition">
+                    <a href="{{ route('lkps.dosen', ['tabel' => '3.C.2']) }}" class="rounded-2xl bg-pink-50/60 p-6 border-2 border-pink-300 hover:border-pink-500 shadow-sm transition">
                         <div class="flex items-center justify-between text-xs font-semibold">
                             <span class="text-pink-900 text-sm font-bold">Publikasi &amp; HKI</span>
                             <span class="rounded bg-pink-200/80 text-pink-900 px-2 py-0.5 font-mono text-xs font-bold">Tabel 3.C &amp; 4.C</span>
@@ -170,7 +170,7 @@
                         <p class="text-xs text-slate-600 mt-1.5 font-medium">Publikasi Ilmiah &amp; Perolehan HKI</p>
                     </a>
 
-                    <a href="{{ route('dosen.dashboard', ['modul' => '4.A.2']) }}" class="rounded-2xl bg-amber-50/60 p-6 border-2 border-amber-300 hover:border-amber-500 shadow-sm transition">
+                    <a href="{{ route('lkps.dosen', ['tabel' => '4.A.2']) }}" class="rounded-2xl bg-amber-50/60 p-6 border-2 border-amber-300 hover:border-amber-500 shadow-sm transition">
                         <div class="flex items-center justify-between text-xs font-semibold">
                             <span class="text-amber-900 text-sm font-bold">Pengabdian (PkM)</span>
                             <span class="rounded bg-amber-200/80 text-amber-900 px-2 py-0.5 font-mono text-xs font-bold">Tabel 4.A &amp; 4.C</span>
@@ -188,7 +188,7 @@
                     </div>
                     <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
                         @foreach($modules as $kode => $namaModul)
-                            <a href="{{ route('dosen.dashboard', ['modul' => $kode]) }}"
+                            <a href="{{ route('lkps.dosen', ['tabel' => $kode]) }}"
                                class="rounded-xl border border-slate-200/90 bg-white p-4 hover:border-indigo-400 hover:bg-indigo-50/20 transition">
                                 <div class="flex items-center justify-between text-xs">
                                     <span class="font-semibold text-indigo-600">Tabel {{ $kode }}</span>
@@ -211,7 +211,7 @@
                             </h2>
                             <p class="text-xs text-slate-500 mt-0.5">Daftar rekapitulasi pengajuan terurut berdasarkan periode dan tahun pelaporan (TS)</p>
                         </div>
-                        <a href="{{ route('dosen.dashboard', ['modul' => '1.A.4']) }}"
+                        <a href="{{ route('lkps.dosen', ['tabel' => '1.A.4']) }}"
                            class="rounded-xl bg-indigo-600 px-4 py-2.5 text-xs font-semibold text-white hover:bg-indigo-700 shrink-0">
                             + Tambah Data Tridarma
                         </a>
@@ -267,7 +267,7 @@
                                             @endif
                                         </td>
                                         <td class="py-4 px-4 text-right">
-                                            <a href="{{ route('dosen.dashboard', ['modul' => $sub->kode_tabel]) }}"
+                                            <a href="{{ route('lkps.dosen', ['tabel' => $sub->kode_tabel]) }}"
                                                class="inline-block rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-100">
                                                 Kelola Modul
                                             </a>
