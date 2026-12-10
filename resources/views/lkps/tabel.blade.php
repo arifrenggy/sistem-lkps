@@ -59,7 +59,7 @@
                         @if(auth()->user()->role === 'kaprodi' && $t['pemilik'] === 'prodi')
                             <a href="{{ route('lkps.kaprodi', ['tabel' => $kode]) }}"
                                class="rounded-lg border border-emerald-300 px-3 py-1.5 text-xs font-bold text-emerald-700 hover:bg-emerald-50">Isi data</a>
-                        @elseif(auth()->user()->role === 'dosen' && $t['pemilik'] === 'dosen')
+                        @elseif(in_array(auth()->user()->role, ['dosen', 'kaprodi'], true) && $t['pemilik'] === 'dosen')
                             <a href="{{ route('lkps.dosen', ['tabel' => $kode]) }}"
                                class="rounded-lg border border-emerald-300 px-3 py-1.5 text-xs font-bold text-emerald-700 hover:bg-emerald-50">Isi data</a>
                         @endif

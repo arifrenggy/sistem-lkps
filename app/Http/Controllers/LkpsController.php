@@ -59,7 +59,9 @@ class LkpsController extends Controller
             'daftarTabel' => $this->skemaPemilik('dosen'),
             'entri' => LkpsEntry::where('pemilik', 'dosen')
                 ->where('kode_tabel', $kode)
-                ->where('user_id', $request->user()->id)
+                ->when($request->user()->role === 'kaprodi',
+                    fn ($q) => $q->where('prodi', $request->user()->prodi),
+                    fn ($q) => $q->where('user_id', $request->user()->id))
                 ->latest()
                 ->get(),
         ]);
