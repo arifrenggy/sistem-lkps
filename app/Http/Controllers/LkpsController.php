@@ -81,9 +81,16 @@ class LkpsController extends Controller
 
         $kodeList = LkpsEntry::kodeUntuk($sub);
 
+        // Dibuka dari menu modul: tampilkan satu tabel saja.
+        $kode = $request->query('kode');
+        if ($kode && in_array($kode, $kodeList, true)) {
+            $kodeList = [$kode];
+        }
+
         $entri = LkpsEntry::where('pemilik', $sub)
             ->when($sub === 'prodi' && $user->role === 'kaprodi', fn ($q) => $q->where('prodi', $user->prodi))
             ->when($sub === 'dosen' && $user->role === 'dosen', fn ($q) => $q->where('user_id', $user->id))
+            ->when($sub === 'dosen' && $user->role === 'kaprodi', fn ($q) => $q->where('prodi', $user->prodi))
             ->orderBy('kode_tabel')
             ->latest()
             ->get()

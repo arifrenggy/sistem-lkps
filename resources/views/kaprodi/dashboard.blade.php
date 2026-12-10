@@ -82,7 +82,7 @@
                     <a href="{{ route('kaprodi.dashboard', ['menu' => 'rekap_dosen', 'dosen_modul' => 'SEMUA']) }}"
                        class="flex items-center justify-between rounded-xl px-3.5 py-2.5 text-xs font-semibold transition {{ $isRekapDosen ? 'bg-indigo-600 text-white shadow-sm' : 'text-slate-300 hover:bg-slate-800/70' }}">
                         <span>Rekap &amp; Periksa Dosen</span>
-                        <span class="rounded-md bg-slate-800/90 px-2 py-0.5 text-[11px] text-slate-200">{{ $stats['total_dosen_rekap'] ?? 0 }}</span>
+                        <span class="rounded-md bg-slate-800/90 px-2 py-0.5 text-[11px] text-slate-200">{{ \App\Models\LkpsEntry::where('pemilik', 'dosen')->where('prodi', auth()->user()->prodi)->count() }}</span>
                     </a>
 
                     @if($isRekapDosen)
@@ -90,9 +90,9 @@
                             @foreach($dosenSubMenus as $code => $label)
                                 @php
                                     $isSubActive = ($activeDosenModul === $code);
-                                    $subCount = $dosenCountsByModule[$code] ?? 0;
+                                    $subCount = \App\Models\LkpsEntry::where('pemilik', 'dosen')->where('prodi', auth()->user()->prodi)->where('kode_tabel', $code)->count();
                                 @endphp
-                                <a href="{{ route('kaprodi.dashboard', ['menu' => 'rekap_dosen', 'dosen_modul' => $code]) }}"
+                                <a href="{{ route('lkps.tabel', ['sub' => 'dosen', 'kode' => $code]) }}"
                                    class="flex items-center justify-between gap-2 rounded-lg px-2.5 py-2 text-[11px] transition {{ $isSubActive ? 'bg-indigo-500/30 text-indigo-200 font-bold border border-indigo-400/40' : 'text-slate-300 hover:bg-slate-800/80 hover:text-white' }}">
                                     <span class="truncate">{{ $label }}</span>
                                     <span class="rounded bg-slate-800 px-1.5 py-0.5 text-[10px] font-semibold shrink-0 {{ $isSubActive ? 'text-indigo-200' : 'text-slate-300' }}">
