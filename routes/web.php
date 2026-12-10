@@ -86,8 +86,8 @@ Route::middleware(['auth', 'role:kaprodi'])->group(function () {
     Route::post('/kaprodi/kelola-prodi/{kode}', [LkpsController::class, 'storeProdi'])->name('lkps.prodi.store');
 });
 
-// Dosen: form tabel dosen 1.A.4, 3.A.2, 3.A.3, 3.C.2, 3.C.3, 4.A.2, 4.C.2, 4.C.3
-Route::middleware(['auth', 'role:dosen'])->group(function () {
+// Dosen & Kaprodi: form tabel dosen 1.A.4, 3.A.2, 3.A.3, 3.C.2, 3.C.3, 4.A.2, 4.C.2, 4.C.3
+Route::middleware(['auth', 'role:dosen,kaprodi'])->group(function () {
     Route::get('/dosen/instrumen', [LkpsController::class, 'instrumenDosen'])->name('lkps.dosen');
     Route::post('/dosen/instrumen/{kode}', [LkpsController::class, 'storeDosen'])->name('lkps.dosen.store');
 });

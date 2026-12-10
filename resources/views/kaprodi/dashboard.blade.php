@@ -92,7 +92,7 @@
                                     $isSubActive = ($activeDosenModul === $code);
                                     $subCount = \App\Models\LkpsEntry::where('pemilik', 'dosen')->where('prodi', auth()->user()->prodi)->where('kode_tabel', $code)->count();
                                 @endphp
-                                <a href="{{ route('lkps.tabel', ['sub' => 'dosen', 'kode' => $code]) }}"
+                                <a href="{{ route('lkps.dosen', ['tabel' => $code]) }}"
                                    class="flex items-center justify-between gap-2 rounded-lg px-2.5 py-2 text-[11px] transition {{ $isSubActive ? 'bg-indigo-500/30 text-indigo-200 font-bold border border-indigo-400/40' : 'text-slate-300 hover:bg-slate-800/80 hover:text-white' }}">
                                     <span class="truncate">{{ $label }}</span>
                                     <span class="rounded bg-slate-800 px-1.5 py-0.5 text-[10px] font-semibold shrink-0 {{ $isSubActive ? 'text-indigo-200' : 'text-slate-300' }}">

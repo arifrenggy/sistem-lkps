@@ -7,14 +7,14 @@
     <header class="border-b border-slate-200 bg-white">
         <div class="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-4">
             <div>
-                <p class="text-xs font-semibold uppercase tracking-wider text-emerald-600">Portal Dosen</p>
+                <p class="text-xs font-semibold uppercase tracking-wider text-emerald-600">{{ auth()->user()->role === 'kaprodi' ? 'Portal Kaprodi' : 'Portal Dosen' }}</p>
                 <h1 class="text-lg font-bold text-slate-800">Instrumen LKPS Dosen</h1>
                 <p class="text-xs text-slate-500">Prodi {{ auth()->user()->prodi ?? '-' }} · TS {{ $tsAktif ?? '2026/2027' }}</p>
             </div>
             <div class="flex items-center gap-2">
-                <a href="{{ route('dosen.dashboard') }}"
+                <a href="{{ auth()->user()->role === 'kaprodi' ? route('kaprodi.dashboard') : route('dosen.dashboard') }}"
                    class="rounded-xl border border-slate-300 px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50">Dasbor</a>
-                <a href="{{ route('lkps.tabel') }}"
+                <a href="{{ route('lkps.tabel', ['sub' => 'dosen']) }}"
                    class="rounded-xl bg-slate-800 px-4 py-2 text-sm font-semibold text-white">Menu Tabel</a>
             </div>
         </div>
