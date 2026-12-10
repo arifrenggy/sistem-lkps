@@ -11,6 +11,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 
 class KaprodiController extends Controller
 {
@@ -160,7 +161,7 @@ class KaprodiController extends Controller
         $meta = self::KAPRODI_SUB_TABLES[$validated['sub_tabel']];
         $uploadedFile = $request->file('berkas_bukti');
         $original = $uploadedFile->getClientOriginalName();
-        $storedPath = $uploadedFile->storeAs('berkas_kaprodi', time() . '_' . $original, 'public');
+        $storedPath = $uploadedFile->storeAs('berkas_kaprodi', Str::random(40) . '.' . $uploadedFile->getClientOriginalExtension(), 'public');
 
         KaprodiSubmission::create([
             'user_id' => Auth::id(),
@@ -184,6 +185,7 @@ class KaprodiController extends Controller
     {
         // Nama berkas dibersihkan agar tidak bisa dipakai keluar folder unggahan.
         $nama = basename(str_replace('\\', '/', $filename));
+        $this->pastikanBolehLihatBerkas($nama);
 
         $kandidat = [
             'berkas_kaprodi/' . $nama,
@@ -205,12 +207,41 @@ class KaprodiController extends Controller
         abort(404, 'Berkas tidak ditemukan di server.');
     }
 
+    /**
+     * Berkas hanya boleh dibuka oleh pemiliknya, kaprodi dari prodi yang sama,
+     * staf, atau superadmin.
+     */
+    private function pastikanBolehLihatBerkas(string $nama): void
+    {
+        $user = Auth::user();
+
+        if ($user->is_super_admin || in_array($user->role, ['staf', 'superadmin'], true)) {
+            return;
+        }
+
+        $pola = '%' . addcslashes($nama, '%_\\');
+        $pemilikIds = collect([
+            KaprodiSubmission::class,
+            LecturerSubmission::class,
+            StudentSubmission::class,
+            \App\Models\LkpsEntry::class,
+        ])->flatMap(fn ($model) => $model::where('berkas_bukti', 'like', $pola)->pluck('user_id'))
+            ->filter()
+            ->unique();
+
+        $boleh = $pemilikIds->contains($user->id)
+            || ($user->role === 'kaprodi'
+                && User::whereIn('id', $pemilikIds)->where('prodi', $user->prodi)->exists());
+
+        abort_unless($boleh, 404, 'Berkas tidak ditemukan di server.');
+    }
+
     public function storeStafUser(Request $request)
     {
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'email', 'max:255', 'unique:users,email'],
-            'password' => ['required', 'string', 'min:6'],
+            'password' => ['required', 'string', 'min:8'],
         ]);
 
         User::create([
@@ -235,7 +266,7 @@ class KaprodiController extends Controller
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'email', 'max:255', 'unique:users,email,' . $staf->id],
-            'password' => ['nullable', 'string', 'min:6'],
+            'password' => ['nullable', 'string', 'min:8'],
         ]);
 
         $updateData = [
@@ -275,7 +306,7 @@ class KaprodiController extends Controller
         if ($request->hasFile('berkas_bukti')) {
             $uploadedFile = $request->file('berkas_bukti');
             $original = $uploadedFile->getClientOriginalName();
-            $data['berkas_bukti'] = $uploadedFile->storeAs('berkas_kaprodi', time() . '_' . $original, 'public');
+            $data['berkas_bukti'] = $uploadedFile->storeAs('berkas_kaprodi', Str::random(40) . '.' . $uploadedFile->getClientOriginalExtension(), 'public');
 
             if ($submission->berkas_bukti) {
                 Storage::disk('public')->delete($submission->berkas_bukti);
@@ -312,7 +343,7 @@ class KaprodiController extends Controller
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'email', 'max:255', 'unique:users,email'],
-            'password' => ['required', 'string', 'min:6'],
+            'password' => ['required', 'string', 'min:8'],
             'identifier' => ['nullable', 'string', 'max:100'],
             'jabatan_fungsional' => ['nullable', 'string', 'max:255'],
             'jabatan_struktural' => ['nullable', 'string', 'max:255'],
@@ -340,7 +371,7 @@ class KaprodiController extends Controller
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'email', 'max:255', 'unique:users,email,' . $submission->id],
-            'password' => ['nullable', 'string', 'min:6'],
+            'password' => ['nullable', 'string', 'min:8'],
             'identifier' => ['nullable', 'string', 'max:100'],
             'jabatan_fungsional' => ['nullable', 'string', 'max:255'],
             'jabatan_struktural' => ['nullable', 'string', 'max:255'],
@@ -369,7 +400,7 @@ class KaprodiController extends Controller
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'email', 'max:255', 'unique:users,email'],
-            'password' => ['required', 'string', 'min:6'],
+            'password' => ['required', 'string', 'min:8'],
             'identifier' => ['nullable', 'string', 'max:100'],
             'angkatan' => ['nullable', 'integer', 'min:1900', 'max:2100'],
             'academic_status' => ['nullable', 'string', 'max:50'],
@@ -393,11 +424,12 @@ class KaprodiController extends Controller
     public function updateMahasiswa(Request $request, User $mahasiswa)
     {
         abort_unless($mahasiswa->role === 'mahasiswa', 404);
+        abort_unless($mahasiswa->prodi === Auth::user()->prodi, 403, 'Mahasiswa ini terdaftar di prodi lain.');
 
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'email', 'max:255', 'unique:users,email,' . $mahasiswa->id],
-            'password' => ['nullable', 'string', 'min:6'],
+            'password' => ['nullable', 'string', 'min:8'],
             'identifier' => ['nullable', 'string', 'max:100'],
             'angkatan' => ['nullable', 'integer', 'min:1900', 'max:2100'],
             'academic_status' => ['nullable', 'string', 'max:50'],
